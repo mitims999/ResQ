@@ -2,8 +2,6 @@
 
 ResQ is a planned PostgreSQL-backed background-job processing service for Java applications. The backend contains Spring Boot startup, Actuator health, PostgreSQL connectivity configuration, JPA/Flyway integration, and a container-backed integration test. Job entities, job APIs, workers, retries, Kafka, and a dashboard are not implemented. See `CODEX.md` for what has actually been verified.
 
-The primary design is in `ResQ_Project_Specification_Updated.md`. Read `CODEX.md` for actual progress and verification evidence.
-
 ## Requirements
 
 - JDK 21; set `JAVA_HOME` to its installation directory and put its `bin` directory on PATH.
@@ -118,7 +116,6 @@ Then use port 8081 in the health URL. Authentication and production deployment a
 - `compose.yaml` starts the local PostgreSQL service; `.env.example` documents its environment inputs without real credentials.
 - `src/main/resources/db/migration/README.md` explains future versioned SQL migrations. No job migration exists yet.
 - `.gitignore` excludes build outputs, local IDE configuration, logs, and local environment files.
-- `AGENTS.md` defines working instructions; `CODEX.md` records decisions and task history. The specification remains the primary design document.
 
 Database dependencies were introduced in the approved connectivity task. Spring Data JPA supplies repository/persistence integration and Hibernate; the PostgreSQL JDBC driver speaks PostgreSQL's protocol; the Flyway starter plus PostgreSQL module discovers and applies migrations; test-scoped Testcontainers modules manage isolated databases for tests. All versions come from Boot's dependency management. Validation remains deferred until request payloads exist.
 

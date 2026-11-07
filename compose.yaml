@@ -1,3 +1,5 @@
+# Legacy local-Docker plan, superseded by Supabase Free on 7 November 2026.
+# Preserved for history only; do not run for the current development setup.
 name: resq
 
 services:

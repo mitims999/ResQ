@@ -1,10 +1,24 @@
 spring:
   application:
     name: resq
+  jackson:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   datasource:
-    url: ${DB_URL:jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5432}/${DB_NAME:resq}}
+    url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 3
+      minimum-idle: 0
+      connection-timeout: 10000
+      data-source-properties:
+        sslmode: verify-full
+        sslfactory: org.postgresql.ssl.LibPQFactory
+        connectTimeout: 10
+        socketTimeout: 10
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:

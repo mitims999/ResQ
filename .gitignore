@@ -6,5 +6,3 @@
 .env
 .env.*
 !.env.example
-CODEX.md
-ResQ_Project_Specification_Updated.md

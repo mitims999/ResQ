@@ -19,12 +19,12 @@ ResQ is a planned PostgreSQL-backed background-job processing service for Java a
 
 Previous Batch 2 reported 72 passes on JDK 25 targeting Java 21 (historical). The 7 November clean migration run again passed all 72 cases (35 unit + 37 MVC), zero failures/errors/skips, now compiling and running on Java 25. Class-file major version 69 confirms the new target; Java 21 is no longer a target. The project remains in roadmap Phase 1; API contracts and isolated later-phase components exist, but no background job engine exists.
 
-Earlier read-only preparation batch: **98 database-independent tests passed** (previous 72 + 26 diagnostic tests), zero failures/errors/skips; executable packaging passed. URL-validation fix: **151 passed**; latest trust-source/category refinement: **158 passed** (72 core/MVC + 86 diagnostic/category), zero failures/errors/skips, with executable packaging. JDBC is mocked in query tests, not connected to a substitute database. The agent performed no live Supabase check or current HTTP health verification; user manual JDBC evidence is recorded below.
+Earlier read-only preparation batch: **98 database-independent tests passed** , zero failures/errors/skips; executable packaging passed. URL-validation fix: **151 passed**; latest trust-source/category refinement: **158 passed** (72 core/MVC + 86 diagnostic/category), zero failures/errors/skips, with executable packaging. JDBC is mocked in query tests, not connected to a substitute database. The agent performed no live Supabase check or current HTTP health verification; user manual JDBC evidence is recorded below.
 
 ## Requirements
 
 - JDK 25; set `JAVA_HOME` to its installation directory and put its `bin` directory on PATH.
-- Maven 3.6.3 or newer. No Maven wrapper is included yet.
+- Maven 3.6.3 or newer.
 - Network access to Maven Central for the first dependency resolution.
 - For future database-enabled startup: approved Supabase Free JDBC/TLS settings and credentials. No Docker/WSL/Linux/local database required.
 

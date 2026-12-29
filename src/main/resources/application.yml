@@ -23,9 +23,20 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: ${RESQ_DB_SCHEMA:resq}
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Separate user that owns the schema; the datasource user cannot change tables.
+    user: ${DB_MIGRATION_USERNAME}
+    password: ${DB_MIGRATION_PASSWORD}
+    default-schema: ${RESQ_DB_SCHEMA:resq}
+    schemas: ${RESQ_DB_SCHEMA:resq}
+    create-schemas: false
+    placeholders:
+      appRole: ${RESQ_DB_APP_ROLE:resq_app}
     validate-on-migrate: true
     clean-disabled: true
 

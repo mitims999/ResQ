@@ -1,6 +1,6 @@
 # ResQ project memory
 
-Last updated: 2026-12-28 (Asia/Calcutta)
+Last updated: 2026-12-29 (Asia/Calcutta)
 
 The primary design is `ResQ_Project_Specification_Updated.md`; `AGENTS.md` governs approved batches. Facts below are current unless explicitly historical. Statuses: PLANNED, IN PROGRESS, IMPLEMENTED, TESTED (stated scope only), BLOCKED. Never infer production readiness or external-service verification from unit tests.
 
@@ -449,3 +449,50 @@ No next batch, agent database connection, software installation, system setting,
 - Added docs/daily/2026-12-28.md because existing source folders were already tracked with no new changes. Updated CODEX.md as required. Scope is documentation only; no application, dependency, environment or database changes, private-file inspection, live database access or migrations.
 - Historical test evidence remains 158 offline passes plus packaging and separate user manual JDBC/TLS/SELECT 1 success. No tests rerun for documentation. Publication checks and commit/push results will be verified with Git; this entry does not preclaim publication success.
 - One patch attempt failed context validation without applying changes; corrected patch succeeded. Next product milestone remains PLANNED Flyway/durable storage, awaiting explicit approval. Continue future daily commits with actual reviewed work, preserving one commit per day preference.
+
+### 2026-12-28 - Remaining-work review and publication outcome
+
+- Confirmed prior Git result: ebdcee8 (docs: record daily progress for 2026-12-28) was created with requested email and pushed successfully to origin/main; post-push comparison was 0 ahead/0 behind and working tree clean. This resolves publication-pending wording in the preceding entry. No additional commit/push performed for this review.
+- Reviewed standing instructions, current status/roadmap, next-batch specification and source-file inventory. Phase 1 remains IN PROGRESS: durable job/attempt storage, migrations, JPA verification, submission/query APIs and submission idempotency remain PLANNED. Phase 2 engine/recovery/metrics and Phases 3-7 integrations/dashboard/deployment/orchestration remain PLANNED. Historical 158 offline tests and separate user manual JDBC success do not establish end-to-end processing.
+- Recommended next batch: agree schema/test isolation and privileges, then implement Flyway jobs/attempts schema and persistence tests after explicit approval. No implementation authorization inferred from a status question.
+- Modified CODEX.md only. No code, dependencies, environment, database or private-file access changes; no tests rerun or new runtime verification. No new technical blockers established. Remaining work includes reliability/concurrency tests, security/operations, benchmarks and demonstrable end-to-end evidence alongside the relevant phases.
+
+### 2026-12-28 - Proposed five-member ownership plan
+
+- User requested a five-part division of remaining work and a copyable prompt for Member 1. PLANNED ownership: Member 1 persistence/idempotent APIs (Phase 1); Member 2 reliable execution/recovery/metrics (Phase 2); Member 3 Razorpay Test Mode then email (Phases 3-4); Member 4 React/TypeScript monitoring dashboard (Phase 5); Member 5 deployment/security/operations then Google Cloud Workflows (Phases 6-7), including final integration evidence with each owner.
+- This maps ownership onto the existing seven-phase order; it does not replace the roadmap, authorize implementation or permit all phases to start simultaneously. Owners can review contracts and prepare plans in parallel; later implementation waits for approved phase gates and dependencies. Each owner remains responsible for relevant tests, security, documentation and handoff evidence. Member 5 has broader later scope, so this is not an equal-effort estimate.
+- Member 1 prompt requires reading instructions/memory/specification and existing source, proposing jobs/attempts schema, persistence/API contracts, idempotency and isolated PostgreSQL verification scope before requesting batch approval. Subsequent approved batches cover migrations/entities/repositories, then durable APIs/idempotency and tests; live DB operations need separate explicit authorization. Preserve credentials/TLS/stack/Git restrictions. Coordinate schema and transaction contracts with Member 2 and API contracts with Members 3-4; one owner allocates migration versions. No implementation or agents started.
+- Only CODEX.md updated, retaining earlier uncommitted review entry. No tests, code/dependency/environment/database changes, private-file access, commits or pushes. Next: user gives Member 1 the prompt and reviews its concrete proposed first batch.
+
+### 2026-12-28 - Project walkthrough (analysis only)
+
+- Read instructions, memory, specification, README, POM, application.yml and all main Java sources; listed tracked files and Git status. Test sources were not reviewed and no tests or runtime checks were run. Source inventory and behavior are consistent with the current status table: no entities, repositories, production controller, worker or SQL migration exists.
+- Observation: TransientFailureException and PermanentFailureException are nested inside GenerateReportHandler. A generic worker would need handler-independent failure types; recommended for the Phase 2 design, not implemented or approved.
+- Observation: README contains stale statements: CODEX/specification described as indexed with no commit or push, and Supabase TLS/connection mode described as pending verification (contradicts the recorded 7 November manual success). Flagged, not changed.
+- Modified CODEX.md only. No code, dependency, environment or database changes; no private files read; no commit or push.
+
+### 2026-12-28 - Member 1 persistence/API proposal (PLANNED, approval pending)
+
+- User assigned the Member 1 role (persistence, submission/query APIs, idempotency). Authorization covers planning only. Created `docs/proposals/member1-persistence-and-job-api.md` with schema, API, idempotency, transaction, coordination, test-isolation, file and batch proposals. Nothing in it is approved or implemented.
+- Open decisions: D1 test isolation (recommended `resq_it` schema/roles), D2 `lifetime_attempts` column (departure from specification), D3 optional Idempotency-Key, D4 separate migration/runtime roles.
+- Inspection: javap on spring-boot-flyway 4.1.2 shows a separate Flyway user yields a SimpleDriverDataSource derived from the application datasource. Inference, not runtime-verified: Hikari TLS properties would not carry over; proposal requires sslmode=verify-full in DB_URL at startup.
+- Also read JobApiContractTests, legacy ResqApplicationTests, migration README, .env.example and .gitignore. No tests run, no database access, no private files read, no dependency/code changes, no commit/push.
+- Next: user decides D1-D4 and approves or rejects Batch 1 (offline schema/persistence code; no database operations).
+
+### 2026-12-28 - Member 1 Batch 1: schema and persistence (IMPLEMENTED; live verification PENDING)
+
+- Approval: user approved Batch 1 with D1 separate resq_it schema/roles, D2 lifetime_attempts column (departure from specification section 7.1), D3 optional Idempotency-Key, D4 separate migration/runtime roles. No database operations authorized. Batches 2 and 3 not started.
+- Added V1__create_jobs_and_attempts.sql (constraints, indexes, grants via Flyway appRole placeholder), JobEntity, JobRepository (insertIfAbsent with ON CONFLICT DO NOTHING; database-assigned timestamps), attempts/AttemptOutcome, JobAttemptEntity, JobAttemptRepository, database/DatabaseUrlPolicy (placed beside the existing URL validator rather than config/ as proposed), docs/database/provision-roles.sql.
+- Configuration: default schema resq (RESQ_DB_SCHEMA), Flyway uses DB_MIGRATION_USERNAME/PASSWORD, create-schemas false, appRole resq_app (RESQ_DB_APP_ROLE). Startup now rejects DB_URL unless it ends with ?sslmode=verify-full. No dependency or POM change. Legacy Docker test was not run and is expected not to pass with these settings.
+- Tests: DatabaseUrlPolicyTests, SchemaMappingTests (column names against migration text), RepositoryWiringTests (full context, no database), and live JobPersistenceIT (compiled, NOT run; excluded by name from the offline selection). Offline command `-o -B -ntp -Dtest=*Tests,!ResqApplicationTests package` with bundled Maven: exit 0, BUILD SUCCESS, 166 tests, zero failures/errors/skips. Log target/member1-batch1.log. git diff --check clean apart from line-ending notices.
+- Unverified: migration SQL execution, provisioning SQL, Hibernate schema validation, jsonb mapping, native insert including {h-schema}, constraints, role privileges, Session Pooler login with custom roles.
+- Updated README, .env.example (blank inputs), db/migration/README.md (version register and live-test steps) and the proposal status. A PreToolUse hook held several first writes until facts were stated; they were then rewritten. No private files read, no commit/push.
+- Next: user reviews V1, provisions roles, runs JobPersistenceIT and reports results; then approval for Batch 2 (fingerprint, submission service, POST, errors). Member 2 should review the lease/attempt constraints before V1 is applied.
+
+### 2026-12-29 - Authorized daily persistence-batch publication
+
+- User requested today's push, authorizing one commit and push of the existing related changes using mitims999@gmail.com. Scope: Member 1 Batch 1 plus its supporting configuration, public environment template, proposal/provisioning docs, tests and accumulated review memory; exactly 18 reviewed paths. Keep this coherent batch together rather than publish a folder missing its configuration/migration dependencies. No new implementation batch started.
+- Fetched origin/main successfully; HEAD and origin/main both at ebdcee8 before publication, 0 ahead/0 behind. No remote reconciliation needed. Reviewed public changed/new paths; scoped private-key/provider-token/JWT/credential-URL/conflict-marker checks found no matches; .env.example contains blank inputs only. This is scoped evidence, not a universal secret-detection guarantee. No private files inspected.
+- TESTED (offline): bundled Maven -o -B -ntp -Dtest=*Tests,!ResqApplicationTests package returned exit 0, BUILD SUCCESS; 166 tests passed, zero failures/errors/skips; executable packaging succeeded. Log: ignored target/daily-push-2026-12-29.log. Legacy Docker suite excluded; JobPersistenceIT not selected or executed. No live database access, migration/provisioning execution or credential loading. PostgreSQL SQL/mapping/role behavior remains unverified.
+- Only CODEX.md changed during publication preparation; all other 17 paths were existing work. No dependencies/environment/database changes in this publication task. Preserve earlier approved lifetime_attempts departure and Batch 1 verification boundaries. Next: owner reviews/applies isolated setup and explicitly authorizes live verification; later submission/API batch remains approval-gated.
+- Publication action: stage the exact reviewed paths, check staged whitespace/content, create one feat commit for schema/persistence foundations, then push main to origin without force. Actual commit hash/push outcome will be reported from Git results, not assumed here.

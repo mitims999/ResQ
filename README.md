@@ -1,6 +1,8 @@
 # ResQ
 
-ResQ is a planned PostgreSQL-backed background-job processing service for Java applications. Current code includes Spring Boot startup, Actuator health, PostgreSQL/JPA/Flyway configuration, tested lifecycle/retry/handler/registry components, and API DTOs, validation, and safe JSON error handling. There are no functioning job submission endpoints, job entities, workers, automatic retry execution, Kafka, or dashboard.
+ResQ is a planned PostgreSQL-backed background-job processing service for Java applications. Current code includes Spring Boot startup, Actuator health, PostgreSQL/JPA/Flyway configuration, tested lifecycle/retry/handler/registry components, and API DTOs, validation, and safe JSON error handling. There are no functioning job submission endpoints, workers, automatic retry execution, Kafka, or dashboard.
+
+**28 December 2026, persistence Batch 1 (IMPLEMENTED, not verified against PostgreSQL):** the `jobs`/`job_attempts` migration, JPA entities and repositories exist. Normal startup now needs `DB_URL` ending in `?sslmode=verify-full`, plus `DB_MIGRATION_USERNAME` and `DB_MIGRATION_PASSWORD`, and the roles in `docs/database/provision-roles.sql`. 166 offline tests passed; live checks are pending ([how to run them](src/main/resources/db/migration/README.md)). The 7 November table below predates this.
 
 ## Verified progress (7 November 2026)
 
@@ -226,11 +228,11 @@ Then use port 8081 in the health URL. Authentication and production deployment a
 - `src/test/java/com/example/resq/ResqApplicationTests.java` is written to verify PostgreSQL/JPA/Flyway and full startup/health through Testcontainers; its execution is blocked. No separate health controller is needed because Actuator implements it.
 - `compose.yaml` is legacy, inactive local-container configuration; `.env.example` now lists blank Supabase JDBC environment inputs.
 - `src/main/resources/db/migration/README.md` explains future versioned SQL migrations. No job migration exists yet.
-- `.gitignore` excludes build outputs, local IDE configuration, logs, and local environment files. CODEX and the specification are no longer ignored and have been added to Git's index; no commit or push has been made for them.
+- `.gitignore` excludes build outputs, local IDE configuration, logs, and local environment files. CODEX and the specification are no longer ignored and are tracked in Git.
 
 Database dependencies were introduced in the approved connectivity task. Spring Data JPA supplies repository/persistence integration and Hibernate; the PostgreSQL JDBC driver speaks PostgreSQL's protocol; the Flyway starter plus PostgreSQL module discovers and applies migrations; test-scoped Testcontainers modules manage isolated databases for tests. Batch 2 adds the validation starter and replaces the general test starter declaration with the MVC test starter, which includes the existing test tooling plus MVC slice support. All versions remain managed by Boot 4.1.2.
 
-Configuration requires `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` without local/credential defaults. Supabase TLS and connection mode are pending verification. JPA open-in-view is disabled; `ddl-auto: validate` prevents automatic table creation/update. Flyway runs on startup before JPA initialization, scans `classpath:db/migration`, validates migration history, and has destructive clean disabled. No SQL migrations exist yet, so an initial no-migrations warning is expected. Flyway may create its own schema-history table; no application tables are introduced.
+Configuration requires `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` without local/credential defaults. Basic JDBC over verified TLS was manually verified on 7 November; application startup was not. JPA open-in-view is disabled; `ddl-auto: validate` prevents automatic table creation/update. Flyway runs on startup before JPA initialization, scans `classpath:db/migration`, validates migration history, and has destructive clean disabled. Flyway connects with its own schema-owner login and applies V1 to the `resq` schema (`RESQ_DB_SCHEMA` overrides it), where it also keeps its history table. The schema must already exist.
 
 Historical only: the retained Compose and Testcontainers code use `postgres:17-alpine`, a deliberate PostgreSQL 17 major-version choice rather than `latest`. The patch image is not pinned by digest; image updates can change the patch release.
 

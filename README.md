@@ -227,7 +227,7 @@ Then use port 8081 in the health URL. Authentication and production deployment a
 - `src/main/resources/application.yml` supplies the application name, local server defaults, and restricted health exposure. It contains no credentials.
 - `src/test/java/com/example/resq/ResqApplicationTests.java` is written to verify PostgreSQL/JPA/Flyway and full startup/health through Testcontainers; its execution is blocked. No separate health controller is needed because Actuator implements it.
 - `compose.yaml` is legacy, inactive local-container configuration; `.env.example` now lists blank Supabase JDBC environment inputs.
-- `src/main/resources/db/migration/README.md` explains future versioned SQL migrations. No job migration exists yet.
+- `src/main/resources/db/migration/README.md` tracks versioned SQL migrations and isolated verification steps. V1 defines jobs and attempts; PostgreSQL execution remains unverified.
 - `.gitignore` excludes build outputs, local IDE configuration, logs, and local environment files. CODEX and the specification are no longer ignored and are tracked in Git.
 
 Database dependencies were introduced in the approved connectivity task. Spring Data JPA supplies repository/persistence integration and Hibernate; the PostgreSQL JDBC driver speaks PostgreSQL's protocol; the Flyway starter plus PostgreSQL module discovers and applies migrations; test-scoped Testcontainers modules manage isolated databases for tests. Batch 2 adds the validation starter and replaces the general test starter declaration with the MVC test starter, which includes the existing test tooling plus MVC slice support. All versions remain managed by Boot 4.1.2.

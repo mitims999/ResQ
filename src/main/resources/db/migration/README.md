@@ -1,14 +1,14 @@
 # Database migrations
 
-Flyway scans this directory at application startup. There are intentionally no SQL migrations yet: this milestone configures connectivity only and introduces no job schema.
+Flyway scans this directory at application startup. V1 defines the jobs and job_attempts schema. It is IMPLEMENTED but has not been verified against PostgreSQL; publishing the SQL does not execute it.
 
-Future migrations use names such as `V1__create_jobs_and_attempts.sql`, after the schema is approved. Flyway records applied migrations in `flyway_schema_history`. Do not edit a migration after it has been applied; add a new version instead.
+Migrations use versioned names such as `V1__create_jobs_and_attempts.sql`. Flyway records applied migrations in `flyway_schema_history`. Do not edit a migration after it has been applied; add a new version instead.
 
-Hibernate validates mapped entities (`ddl-auto: validate`) and does not create or update the schema. Flyway clean is disabled. An initial warning about no migrations found is expected until the first SQL migration is introduced.
+Hibernate validates mapped entities (`ddl-auto: validate`) and does not create or update the schema. Flyway clean is disabled. Normal startup can apply V1, so run it only with explicit database authorization after reviewing schema, role and isolation requirements.
 
-## Current target (7 November 2026)
+## Current target (30 December 2026)
 
-Java 25 / Spring Boot 4.1.2 with Supabase Free hosted PostgreSQL. No Docker, WSL, Linux, or local PostgreSQL in current development. Supabase connectivity, TLS/trust, credentials, migration privileges, and isolated hosted database tests await an approved batch; none has been verified. The original Docker/Testcontainers suite is legacy reference only. Never point destructive test cleanup at shared data.
+Java 25 / Spring Boot 4.1.2 with Supabase Free hosted PostgreSQL. No Docker, WSL, Linux, or local PostgreSQL in current development. Basic JDBC authentication/TLS/SELECT 1 was manually verified by the user on 7 November. Migration execution, JPA mappings, role privileges and isolated hosted persistence tests remain unverified. The original Docker/Testcontainers suite is legacy reference only. Never point destructive test cleanup at shared data.
 
 ## Versions (Member 1 allocates numbers)
 
@@ -16,7 +16,7 @@ Java 25 / Spring Boot 4.1.2 with Supabase Free hosted PostgreSQL. No Docker, WSL
 |---|---|---|
 | V1 | `V1__create_jobs_and_attempts.sql` | IMPLEMENTED, never executed against a database (28 December 2026) |
 
-This supersedes the statements above that no SQL migration exists. Ask for the next number before adding one.
+V1 was published in commit 85306da on 29 December. Ask Member 1 for the next number before adding a migration. The earlier connectivity-only description was superseded by Batch 1; no live migration execution has been reported.
 
 ## Running the live persistence test (project owner, or with explicit authorization)
 

@@ -1,6 +1,6 @@
 # ResQ project memory
 
-Last updated: 2026-12-29 (Asia/Calcutta)
+Last updated: 2026-12-30 (Asia/Calcutta)
 
 The primary design is `ResQ_Project_Specification_Updated.md`; `AGENTS.md` governs approved batches. Facts below are current unless explicitly historical. Statuses: PLANNED, IN PROGRESS, IMPLEMENTED, TESTED (stated scope only), BLOCKED. Never infer production readiness or external-service verification from unit tests.
 
@@ -32,10 +32,10 @@ ResQ owns individual job execution, retry budgets, and failure recovery. Final-p
 | Lifecycle/retry/handler/registry | TESTED | 35 database-independent unit tests; no actual worker/scheduler |
 | API DTOs/validation/error handling | TESTED | 37 MockMvc cases; test-only controller, no production job endpoint |
 | Build/package | TESTED (build only) | Executable Java 25 JAR packaged after separate passing tests; no startup against Supabase |
-| Database/JPA/Flyway settings | IMPLEMENTED; JPA/Flyway unverified | User manually verified JDBC/TLS; no application migrations or durable storage yet |
+| Database/JPA/Flyway settings and persistence foundations | IMPLEMENTED; PostgreSQL verification pending | V1 jobs/attempts migration, entities and repositories published in 85306da; user manual JDBC/TLS evidence does not verify them |
 | Read-only connectivity diagnostic | TESTED (offline + user manual JDBC) | 86 offline cases; user supplied DB_CHECK_OK/exit 0 over verified TLS; no migrations. Agent did not run live check |
 | Legacy container integration | IMPLEMENTED, inactive/unverified | Existing Docker suite retained; original Docker-discovery failure preserved; excluded from current runs |
-| Durable storage/idempotency/submission APIs | PLANNED | No job entities/repositories/production controllers |
+| Submission/query APIs and request idempotency | PLANNED | Entities/repositories exist; no production job controllers or submission service yet |
 | Workers/claims/leases/recovery/attempt history | PLANNED | Policies/components only |
 | Razorpay/email/dashboard/cloud/Workflows | PLANNED | No integrations, frontend, deployment, or workflow resources |
 
@@ -496,3 +496,10 @@ No next batch, agent database connection, software installation, system setting,
 - TESTED (offline): bundled Maven -o -B -ntp -Dtest=*Tests,!ResqApplicationTests package returned exit 0, BUILD SUCCESS; 166 tests passed, zero failures/errors/skips; executable packaging succeeded. Log: ignored target/daily-push-2026-12-29.log. Legacy Docker suite excluded; JobPersistenceIT not selected or executed. No live database access, migration/provisioning execution or credential loading. PostgreSQL SQL/mapping/role behavior remains unverified.
 - Only CODEX.md changed during publication preparation; all other 17 paths were existing work. No dependencies/environment/database changes in this publication task. Preserve earlier approved lifetime_attempts departure and Batch 1 verification boundaries. Next: owner reviews/applies isolated setup and explicitly authorizes live verification; later submission/API batch remains approval-gated.
 - Publication action: stage the exact reviewed paths, check staged whitespace/content, create one feat commit for schema/persistence foundations, then push main to origin without force. Actual commit hash/push outcome will be reported from Git results, not assumed here.
+
+### 2026-12-30 - Daily documentation status correction and publication preparation
+
+- User authorized today's single commit/push using the standing requested email. Initial working tree was clean; no new code to publish. Verified prior commit 85306da exists; its push succeeded on 29 December, superseding the publication-pending wording above. Fetched origin successfully before today's preparation.
+- Corrected current status rows here and stale migration-existence statements in README.md and src/main/resources/db/migration/README.md. V1/entities/repositories are IMPLEMENTED, not PostgreSQL-verified; submission/query APIs and idempotency remain PLANNED. Preserved chronological historical decisions/test evidence rather than rewriting past results. Normal startup may apply migrations and remains authorization-gated.
+- Files modified: those three documentation files only. No application, dependencies, environment, schema execution, private-file inspection or database changes. No tests rerun because executable code/configuration are unchanged; latest actual evidence remains 166 offline passes and packaging on 29 December, with live persistence checks unexecuted.
+- Next: review isolated setup and authorize live verification separately; no later development batch begun. Prepare a single documentation commit, check staged paths/content/whitespace and push main without force. Publication success must be established from Git output.

@@ -1,11 +1,11 @@
 # ResQ — Reliable Background Job Processing for Java Applications
 
 > **Document:** Updated technical specification, engineering roadmap, and product strategy
-> **Updated:** 7 November 2026
+> **Updated:** 30 December 2026 (offline progress; seven-phase order retained)
 > **Project type:** Java backend engineering / reliability / developer infrastructure
 > **Primary stack:** Java 25, Spring Boot 4.1.2, Maven, Supabase Free hosted PostgreSQL, JPA/Hibernate, Flyway
 > **Planned integrations/presentation/deployment:** Razorpay Test Mode, email delivery, React + TypeScript dashboard, Google Cloud deployment, Google Cloud Workflows (final phase); Kafka remains optional/off the active roadmap
-> **Current status:** **Partially implemented, not a working job service.** Lifecycle/retry/handler/registry and MVC contracts are tested. Latest Codex run: 158 database-independent tests passed. User manually verified Supabase JDBC SELECT 1 over TLS verify-full with LibPQFactory/Supabase CA, exit 0, no migrations. JPA/Flyway startup, durable jobs, workers, external integrations, dashboard, deployment, benchmarks and adoption remain unverified or planned. See CODEX.md for scoped evidence.
+> **Current status:** **IN PROGRESS, not a verified functional MVP.** Persistence foundations and production submit/get/list service/controller code exist. Offline policy, service, MockMvc, execution/capacity/lease checks pass; real PostgreSQL migrations, transaction behavior, durability and end-to-end execution remain unverified. No production scheduling/claiming/recovery is enabled. Hosting is under evaluation by the owner; no replacement has been selected. See CODEX.md and docs/reports/2026-12-30-offline-development.md for scoped evidence.
 > **Approach:** Build the reliable database-backed engine first; validate software usability second; add distributed messaging only when necessary.
 
 ---
@@ -116,7 +116,7 @@ This approved stack and Section 10 replace the 3 November Java 21/local-Docker p
 | HTTP/validation | Spring Web MVC, Jakarta Validation, Jackson 3 | Existing API contracts/error handling; durable endpoints in Phase 1 |
 | Database | Supabase Free hosted PostgreSQL | Session Pooler JDBC/TLS manually verified; Phase 1 durable storage remains planned |
 | Persistence | Spring Data JPA / Hibernate; native SQL claims | Phase 1 CRUD/transactions; Phase 2 queue locking |
-| Schema | Flyway + PostgreSQL module | Versioned migrations; no application SQL migrations yet |
+| Schema | Flyway + PostgreSQL module | V1 jobs/attempts SQL exists; live execution unverified |
 | Execution/reliability | Spring Scheduling + bounded Java executors, PostgreSQL transactions/leases/fencing | Phase 2; PostgreSQL remains the job-state authority |
 | Tests | Boot-managed JUnit 6, Mockito, Spring Boot Test/MockMvc; isolated real hosted-PostgreSQL tests planned | Current pure/MVC tests pass; legacy Testcontainers suite retained inactive, not required by this setup |
 | Operations | Actuator, Micrometer | Health foundation exists; engine metrics/recovery evidence in Phase 2 |
@@ -303,7 +303,8 @@ Use a database uniqueness constraint for submission keys and store a request fin
 | `job_type` | VARCHAR | Registered handler type |
 | `payload` | JSONB | Validated input; must not contain unprotected secrets |
 | `status` | VARCHAR | Current lifecycle status |
-| `attempt_count` | INTEGER | Number of attempts started (including abandoned claims) |
+| `attempt_count` | INTEGER | Retry-budget attempts started, including abandoned claims |
+| `lifetime_attempts` | INTEGER | Never-reset attempt sequence; approved addition in Member 1 Batch 1 |
 | `max_attempts` | INTEGER | Maximum total starts, counting the first execution |
 | `next_run_at` | TIMESTAMPTZ | Earliest eligible claim time |
 | `idempotency_key` | VARCHAR NULL | Request deduplication key |
@@ -539,7 +540,7 @@ Cross-cutting: keep the product-validation plan in Section 14, original failure 
 
 ## 11. Test plan and failure matrix
 
-Use **Boot-managed JUnit 6 + Mockito** for pure policy tests and **MockMvc** for API contracts. Verify locking, transactions, uniqueness, idempotency, and recovery against real Supabase PostgreSQL using an explicitly isolated test database/schema in a later approved batch. No connectivity has been verified. The original Testcontainers suite is retained as historical test code and not executed in the current Docker-free setup; do not replace PostgreSQL with an in-memory database.
+Use **Boot-managed JUnit 6 + Mockito** for pure policy tests and **MockMvc** for API contracts. Verify locking, transactions, uniqueness, idempotency, and recovery against real Supabase PostgreSQL using an explicitly isolated test database/schema in a separately authorized live batch. Historical user JDBC/TLS/SELECT 1 evidence does not verify migration or persistence behavior. The original Testcontainers suite is retained as historical test code and not executed in the current Docker-free setup; do not replace PostgreSQL with an in-memory database.
 
 | Scenario | Expected behavior | Test type |
 |---|---|---|
@@ -817,7 +818,9 @@ If appropriate and actually implemented:
 
 ---
 
-## 20. Next implementation batch - Flyway migrations and durable job storage (approval required)
+## 20. Persistence verification handoff (separate live authorization required)
+
+30 December: offline API/services and selected execution primitives are now implemented. Follow docs/database/provider-verification-checklist.md before any live action. Resolve provider choice and safe isolated scope, verify persistence/API behavior, then separately approve engine integration. The numbered original sequence below is historical planning, not authorization or a claim that code is absent.
 
 1. Basic Session Pooler JDBC/TLS connectivity is manually verified. Agree isolated schema/test scope, migration/runtime privileges, connection budget, protected inputs and limits before any database writes; current Git publication approval does not authorize migration execution.
 2. In a separately approved batch, configure/verify Flyway migrations and JPA persistence against the isolated hosted database/schema. Do not install/run Docker, WSL, Linux or local PostgreSQL.

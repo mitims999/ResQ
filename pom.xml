@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Hosted/legacy tests require deliberate selection; ordinary verify is offline. -->
+        <resq.test.excludedGroups>postgresql,legacy-docker</resq.test.excludedGroups>
     </properties>
 
     <dependencies>
@@ -71,6 +73,13 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${resq.test.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

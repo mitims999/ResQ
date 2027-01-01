@@ -31,24 +31,13 @@ public final class GenerateReportHandler implements JobHandler<ReportPayload> {
         switch (payload.simulateFailure()) {
             case TRANSIENT -> {
                 if (attemptNumber == 1) {
-                    throw new TransientFailureException("Simulated temporary report dependency failure");
+                    throw new TransientJobFailure("Simulated temporary report dependency failure");
                 }
             }
-            case PERMANENT -> throw new PermanentFailureException("Simulated permanent report failure");
+            case PERMANENT -> throw new PermanentJobFailure("Simulated permanent report failure");
             case NONE -> { }
         }
         return "Simulated report: " + payload.reportName() + " (" + payload.format() + ")";
     }
 
-    public static final class TransientFailureException extends RuntimeException {
-        public TransientFailureException(String message) {
-            super(message);
-        }
-    }
-
-    public static final class PermanentFailureException extends RuntimeException {
-        public PermanentFailureException(String message) {
-            super(message);
-        }
-    }
 }

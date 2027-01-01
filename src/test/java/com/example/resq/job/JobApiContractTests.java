@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Contract harness only. No controller or successful submission route is added to main sources. */
+/** Isolated validation harness; production JobController is covered separately by JobControllerTests. */
 @WebMvcTest(controllers = JobApiContractTests.ContractController.class)
 @Import({ApiExceptionHandler.class, ApiJsonConfig.class, JobApiContractTests.ContractController.class})
 class JobApiContractTests {
@@ -207,7 +207,7 @@ class JobApiContractTests {
     }
 
     @Test
-    void realSubmissionRouteIsNotExposedAndSliceHasNoDatabase() throws Exception {
+    void isolatedContractSliceHasNoProductionRouteOrDatabase() throws Exception {
         mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON)
                         .content(request("GENERATE_REPORT", "sales", "CSV", "NONE")))
                 .andExpect(status().isNotFound())

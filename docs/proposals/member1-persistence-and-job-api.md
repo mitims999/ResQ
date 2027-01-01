@@ -2,6 +2,10 @@
 
 Date: 2026-12-28. Status: D1 to D4 recommendations and Batch 1 **approved** 2026-12-28. Batch 1 is **IMPLEMENTED**, not verified against PostgreSQL. Batches 2 and 3 are **PLANNED**. No database has been accessed.
 
+**30 December update:** the owner explicitly authorized an offline batch covering submission/query API foundations and selected independent execution components. Those components now exist, tested with mocked storage; live Batch 1 verification and real API persistence/race/restart checks remain pending. The original batch gates below are historical and superseded only for this offline scope. Hosting is under review; none changed.
+
+Transaction correction to section 6: public JobSubmissionService.submit owns its outer transaction and rejects ambient transactions. Its normal return follows commit. Do not call it from an outer webhook transaction: a future internal atomic event+job entry point needs separate review. Section 7's future webhook contract is not implemented.
+
 For: the project owner (approval) and Members 2 to 4 (contracts).
 
 ## 1. Decisions needing approval

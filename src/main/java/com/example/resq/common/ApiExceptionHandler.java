@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.example.resq.execution.ReportPayload;
 import com.example.resq.job.JobType;
+import com.example.resq.job.JobExceptions;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -62,6 +63,26 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus knownStatus = HttpStatus.resolve(status.value());
         String message = knownStatus == null ? "Request failed" : knownStatus.getReasonPhrase();
         return response(status, headers, "HTTP_" + status.value(), message, List.of());
+    }
+
+    @ExceptionHandler(JobExceptions.InvalidRequest.class)
+    public ResponseEntity<Object> handleInvalidJob(JobExceptions.InvalidRequest ex) {
+        return response(HttpStatus.BAD_REQUEST, HttpHeaders.EMPTY, "VALIDATION_FAILED", ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(JobExceptions.NotFound.class)
+    public ResponseEntity<Object> handleMissingJob(JobExceptions.NotFound ex) {
+        return response(HttpStatus.NOT_FOUND, HttpHeaders.EMPTY, "JOB_NOT_FOUND", ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(JobExceptions.Conflict.class)
+    public ResponseEntity<Object> handleKeyConflict(JobExceptions.Conflict ex) {
+        return response(HttpStatus.CONFLICT, HttpHeaders.EMPTY, "IDEMPOTENCY_KEY_CONFLICT", ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(JobExceptions.Unavailable.class)
+    public ResponseEntity<Object> handleStorageUnavailable(JobExceptions.Unavailable ex) {
+        return response(HttpStatus.SERVICE_UNAVAILABLE, HttpHeaders.EMPTY, "SERVICE_UNAVAILABLE", ex.getMessage(), List.of());
     }
 
     @ExceptionHandler(Exception.class)

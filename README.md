@@ -1,10 +1,12 @@
 # ResQ
 
-ResQ is a planned PostgreSQL-backed background-job processing service for Java applications. Current code includes Spring Boot startup, Actuator health, PostgreSQL/JPA/Flyway configuration, tested lifecycle/retry/handler/registry components, and API DTOs, validation, and safe JSON error handling. There are no functioning job submission endpoints, workers, automatic retry execution, Kafka, or dashboard.
+ResQ is a PostgreSQL-backed background-job service under development, not yet a verified functional MVP. Production submit/get/list controllers and transactional application services now exist and are tested offline with mocked storage. PostgreSQL migrations, mappings, queries and durable acceptance remain unverified. No production poller, claiming, automatic retry execution or recovery flow is enabled.
+
+**30 December 2026 ? authorized offline batch:** **211 tests passed, zero failures/errors/skips**, and executable packaging succeeded using default offline verify. Ordinary `mvn -o verify` now runs the database-independent suite; legacy Docker and hosted PostgreSQL tests are excluded by tags. Read the [API contract](docs/api/jobs-api.md), [batch implementation and learning report](docs/reports/2026-12-30-offline-development.md), and [future provider verification checklist](docs/database/provider-verification-checklist.md). The owner is evaluating PostgreSQL hosting; this batch selects no replacement and changes no schema, roles or TLS settings.
 
 **28 December 2026, persistence Batch 1 (IMPLEMENTED, not verified against PostgreSQL):** the `jobs`/`job_attempts` migration, JPA entities and repositories exist. Normal startup now needs `DB_URL` ending in `?sslmode=verify-full`, plus `DB_MIGRATION_USERNAME` and `DB_MIGRATION_PASSWORD`, and the roles in `docs/database/provision-roles.sql`. 166 offline tests passed; live checks are pending ([how to run them](src/main/resources/db/migration/README.md)). The 7 November table below predates this.
 
-## Verified progress (7 November 2026)
+## Historical verified progress (7 November 2026; predates the offline batch)
 
 | Area | Status and evidence |
 | --- | --- |
@@ -48,7 +50,7 @@ DB_CHECK_OK: SELECT 1 returned 1 over verified TLS; no migrations ran.
 Connectivity check exit code: 0
 ```
 
-**TESTED scope:** JDBC connection/authentication, TLS certificate and hostname verification, and SELECT 1 for that manual run. No migrations ran. Spring/Hikari startup, JPA, Flyway and durable job storage remain unverified. Latest Codex run: **158 database-independent tests passed**, zero failures/errors/skips. No tests rerun in this documentation-only update. **Next milestone: Flyway migrations and durable job storage**, PLANNED, awaiting explicit approval; nothing implemented or executed in that milestone yet.
+**TESTED scope:** JDBC connection/authentication, TLS certificate and hostname verification, and SELECT 1 for that manual run. No migrations ran. Spring/Hikari startup, JPA, Flyway and durable job storage remain unverified. Historical diagnostic evidence was **158 database-independent tests passed**. Persistence Batch 1 subsequently added schema/entities/repositories and the offline batch added API/service code. Their PostgreSQL behavior remains unverified; see the current batch report for test results and remaining live checks.
 
 Application configuration requires DB_URL, DB_USERNAME, and DB_PASSWORD from the process/IDE environment. DB_URL must have the shape `jdbc:postgresql://SESSION_POOLER_HOST:5432/postgres`, optionally followed by exactly `?sslmode=verify-full`. No other query options, embedded credentials, or fragments are accepted by the diagnostic. Copy the actual Session Pooler host/username locally from Supabase; the host here is a placeholder. Supabase API keys are not JDBC database credentials. `.env.example` has blank inputs; Spring Boot does not automatically read `.env`. Never commit real credentials or paste them into logs/chat.
 
@@ -158,35 +160,19 @@ References: [pgJDBC TLS and hostname verification](https://jdbc.postgresql.org/d
 
 ## Test and build
 
-All currently available database-independent tests can run without Docker or PostgreSQL. MVC contract tests load a Spring MVC slice, with no DataSource/JPA/Flyway beans and no HTTP server:
+Use the existing bundled Maven executable documented below if Maven is not on PATH:
 
 ```powershell
-mvn '-Dtest=*Tests,!ResqApplicationTests' test
+mvn -o verify
 ```
 
-If `mvn` is not on PATH, use the bundled Maven executable documented below with the same arguments. This selection excludes `ResqApplicationTests`, the existing Docker/database integration class. It does not verify database connectivity. The five domain unit-test classes also run independently of Spring.
+This is now the supported offline default. Surefire excludes `postgresql` and `legacy-docker` tagged tests. No PostgreSQL substitute, live JDBC, Flyway migration or container is used by that selection. It compiles integration test source without running it, executes unit/MockMvc/wiring tests, then packages the application.
 
-`JobStatus` implements the specification's allowed status edges; `canTransitionTo` checks an edge and `transitionTo` returns its target or throws. Self-transitions and every unlisted edge are invalid. `DEAD -> PENDING` represents a future authorized manual requeue; these structural rules do not implement permissions, audit, attempt reset, lease ownership, or due-time checks.
+The earlier special `-Dtest=*Tests,!ResqApplicationTests` selection is no longer necessary. The old `mvn verify` Docker setup failure remains historical evidence in CODEX.md; build configuration now explicitly excludes that suite. Live test selection and the authorization acknowledgment are documented in the [provider checklist](docs/database/provider-verification-checklist.md), not enabled by ordinary verify.
 
-`RetryPolicy` is an immutable plain Java record configured through its constructor, for example `new RetryPolicy(3, Duration.ofSeconds(1), Duration.ofSeconds(30))`. `retryDelayAfterFailure(attemptsStarted, transientFailure)` returns an optional delay: present means retry after that duration; empty means permanent failure or exhausted budget, so the caller should transition a processing job to `DEAD`. Counts include the failed first execution. Delay is `min(maxDelay, baseDelay * 2^(attemptsStarted - 1))`. Positive durations and valid counts are required; doubling is capped before overflow. Optional jitter is omitted. This code does not execute, sleep, schedule, or persist jobs, and is not wired into Spring yet.
+Test groups: policy/registry/simulated-handler tests; original isolated validation harness; production controller and real services with mocked repositories/transaction manager; request fingerprint, query, submission, one-attempt execution, capacity and advisory lease tests. Offline passes do not prove PostgreSQL locking, durable acceptance or restart recovery.
 
-For three total transiently failing attempts: `PENDING -> PROCESSING -> RETRY_WAIT` (1 second), then `PROCESSING -> RETRY_WAIT` (2 seconds), then `PROCESSING -> DEAD` (no fourth execution). The example is exercised as plain Java in `RetryPolicyTests`.
-
-The old full-suite command below still includes the retained Docker-dependent integration class. It is not a valid current database-verification command; do not run it expecting a green full build until an approved Supabase integration-test strategy is implemented:
-
-```powershell
-mvn verify
-```
-
-Historically this suite combined the 72 database-independent cases with two container-based integration methods. The compiler target is now Java 25. If all tests pass, Maven packages `target/resq-0.0.1-SNAPSHOT.jar`. That legacy integration class is written to start isolated PostgreSQL 17 on a random mapped port, inject connection settings, start Spring Boot on a random HTTP port, and check JDBC/JPA `SELECT 1`, Flyway validation, and HTTP health. Those integration assertions have not yet executed successfully. It generates its temporary password in memory. No local database credentials or running Compose service are needed for the tests.
-
-The legacy integration class intentionally errors without Docker; it is excluded from the current supported test selection. No test has been silently converted to a pass or to a substitute database. To check compilation and packaging only:
-
-```powershell
-mvn -DskipTests package
-```
-
-This compiles the test source but does **not** prove database connectivity or passing tests.
+`JobStatus` validates structural edges, not permissions or claim ownership. `RetryPolicy` computes a capped delay or exhaustion decision, not a scheduled retry. The coordinator combines them for one synchronous handler invocation; it never polls or persists state. BoundedJobExecutor must be explicitly constructed and has no waiting job queue. Execution deadlines are validated configuration, not an implemented timer/interruption mechanism.
 
 ## Run and check health
 
@@ -222,7 +208,7 @@ Then use port 8081 in the health URL. Authentication and production deployment a
 
 - `pom.xml` defines the Java target, Spring Boot version, dependencies, and executable-JAR packaging.
 - `src/main/java/com/example/resq/ResqApplication.java` is the entry point. `SpringApplication.run` creates the Spring application context; `@SpringBootApplication` enables configuration, auto-configuration, and component scanning under this package. Spring Boot starts the embedded web server and configures Actuator from the dependencies and YAML.
-- `src/main/java/com/example/resq/job/JobStatus.java` defines structural status transitions; `src/main/java/com/example/resq/retry/RetryPolicy.java` calculates capped retry delays and exhaustion decisions. They are not wired into an execution engine.
+- `src/main/java/com/example/resq/job/JobStatus.java` defines structural status transitions; `src/main/java/com/example/resq/retry/RetryPolicy.java` calculates capped retry delays and exhaustion decisions. They are reused by the offline single-attempt coordinator; no production scheduler/database execution engine is enabled.
 - `src/test/java/com/example/resq/job/JobStatusTests.java` and `src/test/java/com/example/resq/retry/RetryPolicyTests.java` test these rules without Spring or a database.
 - `src/main/resources/application.yml` supplies the application name, local server defaults, and restricted health exposure. It contains no credentials.
 - `src/test/java/com/example/resq/ResqApplicationTests.java` is written to verify PostgreSQL/JPA/Flyway and full startup/health through Testcontainers; its execution is blocked. No separate health controller is needed because Actuator implements it.
@@ -238,7 +224,9 @@ Historical only: the retained Compose and Testcontainers code use `postgres:17-a
 
 The project uses Spring Boot 4.1.2 and its managed JUnit 6 test stack, explicitly approved as a departure from the specification's JUnit 5 wording. Jackson JSON parsing in the test comes from the web starter's dependencies; no separate JSON dependency is added.
 
-## API contract foundation (no job submission endpoint)
+## Original API contract foundation (historical harness)
+
+The following explains the earlier DTO/harness work. Production endpoints now exist as described in [jobs-api.md](docs/api/jobs-api.md); real PostgreSQL integration is still pending.
 
 `JobRequest` contains required `JobType jobType` and `ReportPayload payload`. The currently supported request shape matches the specification:
 
@@ -259,7 +247,7 @@ Jackson binds JSON to the typed records. Numeric enum ordinals are rejected thro
 
 `ApiExceptionHandler` centralizes error translation into `ApiError`: timestamp (ISO-8601), numeric status, code, safe message, and an errors array containing field/message pairs. Invalid input is 400 (`VALIDATION_FAILED` or `INVALID_JSON`). Framework errors preserve status/headers such as 404, 405/Allow, and 415; unexpected failures become a generic 500 `INTERNAL_ERROR`. No rejected values, parser details, exception names, stack traces, request bodies, or authorization headers are returned. This is HTTP error sanitization, not a claim of complete log-redaction infrastructure.
 
-`JobApiContractTests` uses Boot's `@WebMvcTest` and MockMvc. Its `@TestComponent` controller exists only under `src/test`, at `/__contract/*`, validates without saving or executing jobs, and returns 204 for valid contract input. It never returns 202 acceptance or creates a job. There is no production JobController or functioning `POST /api/v1/jobs`; the test confirms that route returns 404 in the MVC slice. No database/server starts during these tests, and test fixtures are not packaged in the production application. Typed payload selection currently covers GENERATE_REPORT only; extend the contract deliberately when another real job type is introduced.
+`JobApiContractTests` uses Boot's `@WebMvcTest` and MockMvc. Its `@TestComponent` controller exists only under `src/test`, at `/__contract/*`, validates without saving or executing jobs, and returns 204 for valid contract input. It never returns 202 acceptance or creates a job. That isolated harness still excludes the production controller; its 404 assertion describes only the harness slice. JobControllerTests separately covers the actual production controller/services with mocked storage, not real persistence. No database/server starts during these tests, and test fixtures are not packaged in the production application. Typed payload selection currently covers GENERATE_REPORT only; extend the contract deliberately when another real job type is introduced.
 
 ## First simulated job
 

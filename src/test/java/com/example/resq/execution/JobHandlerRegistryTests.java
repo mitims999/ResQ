@@ -62,10 +62,10 @@ class JobHandlerRegistryTests {
     void delegatesTransientAndPermanentFailuresWithoutWrappingThem() {
         JobHandlerRegistry registry = new JobHandlerRegistry();
         ReportPayload temporary = new ReportPayload("sales", "CSV", TRANSIENT);
-        assertThrows(GenerateReportHandler.TransientFailureException.class,
+        assertThrows(TransientJobFailure.class,
                 () -> registry.execute(JobType.GENERATE_REPORT, temporary, 1));
         assertEquals("Simulated report: sales (CSV)", registry.execute(JobType.GENERATE_REPORT, temporary, 2));
-        assertThrows(GenerateReportHandler.PermanentFailureException.class,
+        assertThrows(PermanentJobFailure.class,
                 () -> registry.execute(JobType.GENERATE_REPORT,
                         new ReportPayload("sales", "CSV", PERMANENT), 1));
     }

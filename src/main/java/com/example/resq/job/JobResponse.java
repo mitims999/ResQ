@@ -2,12 +2,12 @@ package com.example.resq.job;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
- * Snapshot contract for future persisted jobs. No generated IDs/default state or acceptance factory.
- * A future service must supply a sanitized lastError, never raw exception text or payload secrets.
+ * Public snapshot. Never exposes raw payloads, storage diagnostics or untrusted stored error text.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record JobResponse(
@@ -21,4 +21,12 @@ public record JobResponse(
         Instant nextRunAt,
         Instant completedAt,
         String lastError) {
+
+    public static JobResponse from(JobEntity job) {
+        return new JobResponse(Objects.requireNonNull(job.getId()), Objects.requireNonNull(job.getJobType()),
+                Objects.requireNonNull(job.getStatus()), job.getAttemptCount(), job.getMaxAttempts(),
+                Objects.requireNonNull(job.getCreatedAt()), Objects.requireNonNull(job.getUpdatedAt()),
+                Objects.requireNonNull(job.getNextRunAt()), job.getCompletedAt(),
+                job.getLastError() == null ? null : "Job execution failed; inspect authorized diagnostics");
+    }
 }

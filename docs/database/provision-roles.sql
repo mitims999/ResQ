@@ -1,12 +1,16 @@
--- One-time setup, run by the project owner (for example in the Supabase SQL editor).
+-- One-time setup, run by the Neon project owner in the Neon SQL Editor.
 -- Creates four login roles and two schemas. No passwords are stored here.
 --
--- After running it, set a strong, different password for each role yourself:
---   ALTER ROLE resq_app PASSWORD '...';
--- Do not save those statements to a file or the repository, or paste them into chat.
+-- Create these roles with this SQL, never with the Console, CLI or API: roles made there are
+-- members of neon_superuser and can read and write all data.
 --
--- Through the Session Pooler the JDBC user name is <role>.<project-ref>.
--- Do not add resq or resq_it to the Data API's exposed schemas.
+-- A role cannot log in until it has a password (minimum 60 bits of entropy). The SQL Editor keeps
+-- statement history, so set a temporary password for each role and then use the Console's
+-- "Reset password" to replace it:
+--   ALTER ROLE resq_app WITH PASSWORD '...';
+-- Do not save passwords to a file or the repository, or paste them into chat.
+--
+-- The JDBC user name is the role name. Leave Neon's Data API off.
 
 BEGIN;
 

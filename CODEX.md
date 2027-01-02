@@ -1,6 +1,6 @@
 # ResQ project memory
 
-Last updated: 2027-01-01 (Asia/Calcutta)
+Last updated: 2027-01-02 (Asia/Calcutta)
 
 The primary design is `ResQ_Project_Specification_Updated.md`; `AGENTS.md` governs approved batches. Facts below are current unless explicitly historical. Statuses: PLANNED, IN PROGRESS, IMPLEMENTED, TESTED (stated scope only), BLOCKED. Never infer production readiness or external-service verification from unit tests.
 
@@ -14,14 +14,15 @@ ResQ is a Java background-job service under development: accept supported work d
 
 - Java 25 + Spring Boot 4.1.2 + Maven; Boot-managed dependencies retained. JUnit 6 remains the approved replacement for the original JUnit 5 wording.
 - Spring Web MVC, Jakarta Validation, Jackson 3, JPA/Hibernate, PostgreSQL JDBC, Flyway, Actuator/Micrometer. Current POM dependencies unchanged except Java target.
-- Supabase Free PostgreSQL JDBC connectivity is TESTED by user manual verification on 7 November: Session Pooler port 5432, LibPQFactory, sslmode=verify-full and the Supabase CA certificate at the Windows driver-default root.crt location. Credentials/private files remain uninspected by the agent. No Docker/WSL/Linux/local PostgreSQL; legacy container artifacts inactive.
-- Hosting update (30 December): owner is evaluating an alternative PostgreSQL provider because of the reported inactivity policy. No replacement selected or provisioned; existing settings retained. Database-independent work authorized without a provider decision.
+- **Database host (confirmed by owner, 1 January 2027): Neon PostgreSQL Free only.** PLANNED: no project, roles, schema or live verification yet.
+- HISTORICAL (superseded): Supabase Free PostgreSQL JDBC connectivity is TESTED by user manual verification on 7 November: Session Pooler port 5432, LibPQFactory, sslmode=verify-full and the Supabase CA certificate at the Windows driver-default root.crt location. Credentials/private files remain uninspected by the agent. No Docker/WSL/Linux/local PostgreSQL; legacy container artifacts inactive.
+- HISTORICAL: Hosting update (30 December): owner is evaluating an alternative PostgreSQL provider because of the reported inactivity policy. No replacement selected or provisioned; existing settings retained. Database-independent work authorized without a provider decision. Resolved 1 January: Neon.
 - PLANNED: Razorpay Test Mode only; real email delivery (provider undecided); React + TypeScript dashboard; secure Google Cloud deployment (service selection/cost review pending); Google Cloud Workflows in final phase.
 - Observed tools: Oracle JDK 25.0.5.0.3 and IntelliJ Maven 3.9.16 at `C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.0.1\plugins\maven-plugin\lib\maven3\bin\mvn.cmd`; mvn previously absent from PATH. No tool installation or global settings changes.
 
 ## 3. Architecture and ownership
 
-Database-backed modular monolith remains the design. Supabase hosts PostgreSQL; it does not execute Java handlers. Submission must commit before 202. Claims/outcomes use short transactions; bounded workers execute outside locks; durable leases/fencing handle crash/stale workers. Payload/handler idempotency is separate from request deduplication.
+Database-backed modular monolith remains the design. Neon hosts PostgreSQL; it does not execute Java handlers. Submission must commit before 202. Claims/outcomes use short transactions; bounded workers execute outside locks; durable leases/fencing handle crash/stale workers. Payload/handler idempotency is separate from request deduplication.
 
 ResQ owns individual job execution, retry budgets, and failure recovery. Final-phase Google Cloud Workflows owns multi-service orchestration. Do not let workflow/SDK/provider retries independently repeat an external effect already managed by ResQ. Stable operation/event/job IDs and durable deduplication are required; exactly-once arbitrary side effects are not guaranteed.
 
@@ -542,3 +543,54 @@ No next batch, agent database connection, software installation, system setting,
 - Only CODEX.md updated during publication preparation; other 41 paths are existing work. No application changes in this publication task, dependency/environment/schema/role changes or installations. Reviewed path manifest recorded under ignored target/daily-push-2027-01-01-paths.json; build outputs/logs remain ignored. Whitespace check passed with normal CRLF notices.
 - Next publication actions: stage the exact reviewed paths, verify staged content and whitespace, create one feat commit for transactional API and offline execution foundations, push main to origin without force, verify Git state. Report actual hash/push outcome only from returned Git evidence. Next development step remains owner provider choice plus separate isolated live verification approval before durable engine integration.
 - Final staging check found two intentional Markdown hard-break spaces in the previously untracked audit report. Removed those formatting-only trailing spaces; no technical audit content changed. Repeat staged whitespace/content checks before commit. No tests rerun for this formatting-only correction.
+
+### 2027-01-01 - Revised vision reconciliation (analysis and documentation only)
+
+- Owner decision: ResQ becomes a Fault-Tolerant Job Execution & Collaborative Recovery Platform with five modules and a new seven-phase order; goals are placements/interviews, engineering depth and owner understanding; zero monetary cost. This supersedes the 7 November roadmap (Razorpay/email/Google Cloud/Workflows phases) and the audit's recommendation to keep that order. Neon replacing Supabase is proposed, not yet approved. Historical sections above remain as history; the top summary sections of this file predate this revision.
+- Baseline 0f61a3d on main, clean and level with cached origin/main (no fetch). TESTED: bundled Maven -o -B -ntp verify, exit 0, 211 passed, zero failures/errors/skips; log target/reconciliation-2027-01-01.log. No live database test exists as evidence for any PostgreSQL behavior.
+- Findings: Neon certificates chain to a public root, so LibPQFactory's root.crt setup needs changing (recommend DefaultJavaSSLFactory with verify-full; live-unverified); JobPersistenceIT direct connections need the same. Neon Free suspends after 5 idle minutes with 100 CU-hours/month, so polling and health checks must allow suspension. Render Free has no native Java, sleeps after 15 idle minutes and blocks SMTP. Firebase Cloud Storage needs the paid plan (third-party sources). Code: BoundedJobExecutor releases capacity before its thread is free (dispatch rejection risk); idempotency keys are global (must be per workspace); JobRequest payload is report-specific.
+- Neon and Render limits checked on official pages through a web-fetch subagent; Firebase figures from third-party summaries only. Node 24.14.0 is on PATH; nothing installed.
+- Modified: new docs/plans/2027-01-01-revised-vision-reconciliation.md; specification section 0; AGENTS.md stack/phase/cost/mentoring bullets; README top notice; this entry. No application code, configuration, dependency, database or environment changes; no private files read; no provisioning, commit or push.
+- Open decisions D1-D7 in the plan. Recommended next batch (approval required): Neon readiness and persistence proof, plan section 12.
+
+### 2027-01-01 - Neon-only offline migration preparation (IMPLEMENTED; TESTED offline only)
+
+**Owner decision and approval:** Neon PostgreSQL Free is the sole database host; remove active Supabase configuration and instructions, keep history here; no dual-provider support; keep verify-full, isolated integration testing, least privilege and zero cost; proceed with the offline preparation batch. Not authorized: touching Supabase resources, live migrations, provisioning Neon, commit or push.
+
+**Code:** new `DatabaseTls` (one source of TLS driver properties) with `DefaultJavaSSLFactory` + verify-full, replacing LibPQFactory in application.yml, the diagnostic and the live test. New `MigrationConnectionTls`: Flyway's separate `SimpleDriverDataSource` does not inherit Hikari properties, so it would have used pgJDBC's default factory and looked for a root.crt file on Neon. URL policy now rejects `-pooler` hosts. Certificate-trust guidance text updated. JobPersistenceIT: properties on direct JDBC, eight-caller duplicate-submission test, runtime-role privilege test (both compiled, never run).
+
+**Docs:** `docs/database/provider-verification-checklist.md` is now the Neon setup, live-test and restart runbook; provision-roles.sql, .env.example, migration README, README, specification, AGENTS.md, compose.yaml comment and reconciliation plan updated. README's dated progress notes, manual Supabase check procedure and local-Docker instructions were removed (Git history and earlier entries here keep them). Audits, proposals, daily notes and reports are unchanged history.
+
+**Checks:** `mvn -o -B -ntp verify`: 215 passed, 0 failures/errors/skips (previous 211; new: three Flyway/trust-root tests, one pooled-host case), package built. The first build attempt failed to compile because a local tool hook had blocked creation of two new files; rerun passed. Runbook PowerShell blocks parse; the settings helpers were run on a synthetic file only. The trust-root test shows this JDK trusts an ISRG root; it says nothing about a live handshake.
+
+**Not verified:** any Neon connection, TLS handshake/SNI, SQL role script, V1, JPA mappings, privileges, concurrency or restart. Neon documentation (roles, secure connections, pooling) was read on 1 January; console behaviour such as password reset for SQL-created roles is unverified. No private .env, credential or certificate file was opened. No dependency or schema change; V1 unchanged. Nothing committed or pushed.
+
+**Next:** owner creates the Neon Free project and authorizes the runbook steps one at a time (connection check, live test, restart check). Phase 2 engine work needs separate approval. Still open: solo or team, demo date, simulated email.
+
+### 2027-01-01 - Live database verification preparation (TESTED offline only; live checks PENDING)
+
+**Scope (owner):** accept the Neon batch; verify provisioning/rotation against official docs; review scripts, TLS and test isolation; write exact Windows/IntelliJ steps. Owner performs every live operation. Code changes only for confirmed defects; no commit, push or Phase 2.
+
+**Review result:** no production-code defect confirmed; no production code, SQL or configuration changed. Suspected null-binding problem for a missing Idempotency-Key in the native insert was disproved (`RepositoryBindingTests`, mocked JDBC). Two acceptance-criteria test gaps were fixed: the live test did not prove the runtime role cannot alter the schema (added 7 rolled-back DDL cases and an application-schema isolation check), and eight concurrent callers shared only three connections (the live test now uses eight and counts one row).
+
+**Neon docs (1 January):** SQL-created roles need a password before Console reset; SQL Editor history keeps statements, hence temporary password then Console Reset; project members can view role passwords; default Postgres 18; Connect dialog enables pooling by default. Free-plan card requirement and available regions are not stated. Installed Flyway 12.4.0 lists PostgreSQL up to 18.
+
+**Checks:** `mvn -o -B -ntp clean verify`: 216 passed, 0 failures/errors/skips, package built. With all database variables removed: `--check-db` returned INVALID_JDBC_CONFIGURATION; the live-test command selected 21 tests, all stopping at "RESQ_IT_DB_URL is required" (expected; no connection). Runbook PowerShell blocks parse; `git check-ignore .env` confirms it is ignored. Runbook SQL and the 21 live tests have never run.
+
+**Files:** RepositoryBindingTests (new), JobPersistenceIT, provider-verification-checklist.md (rewritten), README test count, this log.
+
+**Next:** owner runs runbook steps 1-7 and reports counts/categories only.
+
+### 2027-01-01 - Full offline retest (TESTED offline only)
+
+Owner asked to test all work to date. clean verify run twice: 216 passed, 0 failures/errors/skips each time. Packaged JAR with fake settings: the diagnostic rejects weak TLS and a pooled host, and reports a network failure for a nonexistent host; startup refuses a URL without verify-full and fails closed for a nonexistent host. No real credentials or database used. Live tests not run. No code changed.
+
+
+### 2027-01-02 - Authorized daily Neon-preparation publication
+
+- User requested today's push, authorizing one commit and push with standing email mitims999@gmail.com. Scope: existing approved revised-vision/Neon preparation, TLS/test changes, runbooks/configuration and memory; exactly 20 reviewed public paths. No new implementation milestone or live operation started.
+- Read current AGENTS/memory and revised specification section 0; retain owner-approved Neon-only direction and revised phases. Fetched origin successfully; HEAD and origin/main both 0f61a3d, 0 ahead/0 behind, index initially empty. No reconciliation needed. Prior 0f61a3d commit/push succeeded on 1 January, superseding publication-pending text in that entry.
+- TESTED today: existing bundled Maven -o -B -ntp verify, exit 0, BUILD SUCCESS; 216 tests passed, zero failures/errors/skips, executable packaging succeeded. Log target/daily-push-2027-01-02.log. Real PostgreSQL and legacy Docker suites excluded, not claimed as passes. No live database access, migration/provisioning execution, credential loading, certificate-file inspection, software/system changes or deployment performed.
+- Reviewed exact 20 public changed/new paths; .env.example inputs are blank. Initial scoped scan stopped on the intentional invalid credential-bearing URL fixture in DatabaseConnectionCheckTests. Metadata-only review verified literal placeholder credentials and reserved .invalid domain; allow only that exact negative-test fixture, then repeat all staged checks. No real secrets identified or printed; scoped checks are not a universal guarantee. Whitespace check passed with ordinary CRLF notices.
+- Only CODEX.md updated during publication preparation; other 19 paths were existing work. V1 and dependency declarations unchanged. Reviewed path manifest under ignored target/daily-push-2027-01-02-paths.json. Actual Neon handshake, roles/SQL/JPA/durability/concurrency/restart evidence remains pending owner-run authorized verification; no production-ready/MVP claim.
+- Next publication actions: stage exact manifest, verify staged paths/content/whitespace and scoped secret patterns, create one feat commit for Neon connection preparation, push main without force and report actual Git evidence. Next development step remains owner-authorized Neon runbook execution; Phase 2 implementation requires separate approval.

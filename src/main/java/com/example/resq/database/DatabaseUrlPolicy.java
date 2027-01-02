@@ -7,7 +7,8 @@ import org.springframework.core.env.Environment;
 
 /**
  * Stops startup, before any connection is opened, unless the database URL itself demands verified
- * TLS. Flyway connects with its own user and does not receive Hikari's driver properties.
+ * TLS. Driver properties are set per connection path (see {@link MigrationConnectionTls}); requiring
+ * the mode in the URL as well means no path can fall back to unverified TLS.
  */
 @Configuration(proxyBeanMethods = false)
 public class DatabaseUrlPolicy {

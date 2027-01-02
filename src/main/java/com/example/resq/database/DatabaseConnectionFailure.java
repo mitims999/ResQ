@@ -24,7 +24,7 @@ final class DatabaseConnectionFailure extends RuntimeException {
 
     enum Category {
         AUTHENTICATION_FAILURE("Check database credentials and access settings locally."),
-        TLS_CERTIFICATE_TRUST_FAILURE("Check the CA file and certificate chain or validity; keep verification enabled."),
+        TLS_CERTIFICATE_TRUST_FAILURE("Check the Java trust store and the certificate chain or validity; keep verification enabled."),
         TLS_HOSTNAME_MISMATCH("Certificate identity does not match the requested endpoint; keep hostname verification enabled."),
         TLS_VERIFICATION_FAILURE("Check certificate trust and TLS verification; keep verification enabled."),
         NETWORK_OR_DNS_FAILURE("Check DNS and network reachability locally."),

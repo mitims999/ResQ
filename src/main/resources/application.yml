@@ -15,7 +15,7 @@ spring:
       connection-timeout: 10000
       data-source-properties:
         sslmode: verify-full
-        sslfactory: org.postgresql.ssl.LibPQFactory
+        sslfactory: org.postgresql.ssl.DefaultJavaSSLFactory
         connectTimeout: 10
         socketTimeout: 10
         logServerErrorDetail: false

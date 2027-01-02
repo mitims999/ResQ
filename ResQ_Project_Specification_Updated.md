@@ -3,10 +3,27 @@
 > **Document:** Updated technical specification, engineering roadmap, and product strategy
 > **Updated:** 30 December 2026 (offline progress; seven-phase order retained)
 > **Project type:** Java backend engineering / reliability / developer infrastructure
-> **Primary stack:** Java 25, Spring Boot 4.1.2, Maven, Supabase Free hosted PostgreSQL, JPA/Hibernate, Flyway
+> **Primary stack:** Java 25, Spring Boot 4.1.2, Maven, Neon PostgreSQL Free, JPA/Hibernate, Flyway
 > **Planned integrations/presentation/deployment:** Razorpay Test Mode, email delivery, React + TypeScript dashboard, Google Cloud deployment, Google Cloud Workflows (final phase); Kafka remains optional/off the active roadmap
-> **Current status:** **IN PROGRESS, not a verified functional MVP.** Persistence foundations and production submit/get/list service/controller code exist. Offline policy, service, MockMvc, execution/capacity/lease checks pass; real PostgreSQL migrations, transaction behavior, durability and end-to-end execution remain unverified. No production scheduling/claiming/recovery is enabled. Hosting is under evaluation by the owner; no replacement has been selected. See CODEX.md and docs/reports/2026-12-30-offline-development.md for scoped evidence.
+> **Current status:** **IN PROGRESS, not a verified functional MVP.** Persistence foundations and production submit/get/list service/controller code exist. Offline policy, service, MockMvc, execution/capacity/lease checks pass; real PostgreSQL migrations, transaction behavior, durability and end-to-end execution remain unverified. No production scheduling/claiming/recovery is enabled. Neon PostgreSQL Free is the only database host (confirmed 1 January 2027); no Neon project exists yet. See CODEX.md and docs/reports/2026-12-30-offline-development.md for scoped evidence.
 > **Approach:** Build the reliable database-backed engine first; validate software usability second; add distributed messaging only when necessary.
+
+---
+
+## 0. Revised vision (1 January 2027) — read first
+
+**ResQ — Fault-Tolerant Job Execution & Collaborative Recovery Platform.** Owner's goals: placement and interview preparation, engineering depth, and code the owner can explain. Commercial originality is secondary.
+
+This section supersedes conflicting stack, integration and roadmap statements below (sections 4, 5.3, 10, 16, 19, 20), which are kept as history. The failure semantics, data model and API design still apply.
+
+- **Modules (PLANNED unless CODEX.md shows otherwise):** job execution engine; fault tolerance engine; Failure Simulation Lab; collaborative recovery workspace (authentication, roles, incidents, comments, audit, approval and canary recovery); monitoring and performance dashboard.
+- **Use cases on one engine:** CSV report generation, Razorpay Test Mode webhooks, email (real or clearly labelled simulation), external API sync.
+- **Stack:** Java 25, Spring Boot 4.1.2, Maven, JPA/Hibernate, Flyway; Neon PostgreSQL Free (the only database host; not yet provisioned); Firebase Authentication and Hosting (Spark); Spring Security; React + TypeScript; Render Free (feasibility unverified).
+- **Constraints:** no monetary charges or automatic billing; no WSL, Linux, local PostgreSQL or local Docker; no real payments; no provisioning without permission.
+- **Phases:** (1) persistence and REST APIs, (2) execution and fault tolerance, (3) practical handlers, (4) Failure Simulation Lab, (5) dashboard and collaboration, (6) controlled recovery, (7) verification and deployment.
+- **Deferred:** Kafka, Redis, Kubernetes, microservices, AI features, Google Cloud Workflows.
+
+Plan, feature matrix, risks and open decisions: `docs/plans/2027-01-01-revised-vision-reconciliation.md`.
 
 ---
 
@@ -59,7 +76,7 @@ These are **subjective planning judgments**, not industry benchmarks or predicti
 
 **Engineering success:** A repeatable demo and automated tests show that work persists across restarts, workers do not double-claim a job in the same claim epoch, transient errors are retried, exhausted jobs remain inspectable, stale worker updates cannot overwrite newer state, and measured results are honestly reported.
 
-**Usability success:** An independent developer can configure the documented Java 25 + Supabase Free setup, submit a supported job, inspect its status and attempts, and recover a failed job without direct assistance.
+**Usability success:** An independent developer can configure the documented Java 25 + Neon PostgreSQL setup, submit a supported job, inspect its status and attempts, and recover a failed job without direct assistance.
 
 **Product validation success:** Developers independently identify a meaningful reason to use ResQ instead of an existing tool. Actual repeated use matters more than compliments or a visually attractive dashboard.
 
@@ -114,7 +131,7 @@ This approved stack and Section 10 replace the 3 November Java 21/local-Docker p
 |---|---|---|
 | Java/build/framework | Java 25, Maven, Spring Boot 4.1.2 | Current compiler target/runtime; retain Boot-managed versions |
 | HTTP/validation | Spring Web MVC, Jakarta Validation, Jackson 3 | Existing API contracts/error handling; durable endpoints in Phase 1 |
-| Database | Supabase Free hosted PostgreSQL | Session Pooler JDBC/TLS manually verified; Phase 1 durable storage remains planned |
+| Database | Neon PostgreSQL Free | Not yet provisioned; Phase 1 live verification pending |
 | Persistence | Spring Data JPA / Hibernate; native SQL claims | Phase 1 CRUD/transactions; Phase 2 queue locking |
 | Schema | Flyway + PostgreSQL module | V1 jobs/attempts SQL exists; live execution unverified |
 | Execution/reliability | Spring Scheduling + bounded Java executors, PostgreSQL transactions/leases/fencing | Phase 2; PostgreSQL remains the job-state authority |
@@ -127,11 +144,11 @@ This approved stack and Section 10 replace the 3 November Java 21/local-Docker p
 | Orchestration | Google Cloud Workflows | Final Phase 7 cross-service workflow; not ResQ job retry ownership |
 | API tooling | curl/Postman; OpenAPI optional | Debugging/examples; no promise of job acceptance before database commit |
 
-**Environment:** Native Windows Java/Maven development with Supabase Free. No Docker, WSL, Linux, or local PostgreSQL is used for the current setup. compose.yaml and Docker-dependent tests/dependencies are legacy references, not current prerequisites; do not run them in this batch. No replacement database is authorized.
+**Environment:** Native Windows Java/Maven development with Neon PostgreSQL Free. No Docker, WSL, Linux, or local PostgreSQL. compose.yaml and Docker-dependent tests/dependencies are legacy references, not current prerequisites; do not run them. No other database host or substitute database is used.
 
 **Compatibility:** Official Boot 4.1.2 requirements include Java 25. The 7 November clean compile/test verifies the exercised dependencies with release 25 bytecode; remote database and external-service behavior still need separate integration evidence. Keep Boot-managed dependencies rather than arbitrary overrides. The earlier JUnit 5 wording is superseded by the user-approved managed JUnit 6 stack.
 
-**Security/cost:** Never commit credentials or a database URL containing credentials. Supply DB_URL, DB_USERNAME, DB_PASSWORD separately through protected process/IDE settings; verify TLS trust and a suitable Supabase connection mode in Phase 1. Choose Free explicitly; review current quotas/limits and all other provider costs before enabling resources. No quota, availability, or universal-free claim is made.
+**Security/cost:** Never commit credentials or a database URL containing credentials. Supply DB_URL, DB_USERNAME, DB_PASSWORD separately through protected process/IDE settings; verify TLS trust and use Neon's direct (not pooled) connection. Choose Free explicitly; review current quotas/limits and all other provider costs before enabling resources. No quota, availability, or universal-free claim is made.
 
 **Avoid:** Redis, Kubernetes, premature Kafka/microservices, real payments, early dashboard/cloud deployment, and overlapping retry systems.
 
@@ -183,7 +200,7 @@ For eventual product adoption, decide between:
 
 ### 5.3 Integration and orchestration boundaries (PLANNED)
 
-Supabase hosts PostgreSQL; ResQ remains the Java service and job-state authority. Razorpay Test Mode webhook -> signature verification and durable deduplication -> confirmation job -> ResQ worker -> email provider. The dashboard inspects ResQ APIs after reliability is proven; Google Cloud deployment follows in Phase 6.
+Neon hosts PostgreSQL; ResQ remains the Java service and job-state authority. Razorpay Test Mode webhook -> signature verification and durable deduplication -> confirmation job -> ResQ worker -> email provider. The dashboard inspects ResQ APIs after reliability is proven; Google Cloud deployment follows in Phase 6.
 
 In final Phase 7, Google Cloud Workflows coordinates services and follows durable job IDs/results. ResQ owns individual execution/retries/failure recovery. A workflow retry must not independently repeat an email/payment-confirmation action already managed by ResQ. Duplicate webhooks, uncertain provider outcomes, and lost HTTP responses still need durable idempotency and explicit retry budgets. No integration is implemented by these diagrams/descriptions.
 
@@ -492,11 +509,11 @@ This is a **suggested structure, not an assertion that these files exist**. Keep
 
 Advance by tested exit criteria, not dates. Tests, security, evidence, documentation, and developer feedback accompany every phase. This migration/documentation task approves no implementation in these phases.
 
-### Phase 1 — Supabase PostgreSQL
+### Phase 1 — Neon PostgreSQL
 
-**IN PROGRESS:** Supabase Free Session Pooler port 5432 JDBC/TLS manually TESTED by user using LibPQFactory, sslmode=verify-full and Supabase CA. SELECT 1 returned 1, exit 0; no migrations ran. Next milestone: Flyway migrations and durable job storage, awaiting approval. Agree schema/test isolation, roles, versioned jobs/attempts storage and constraints; idempotency/submission/query APIs remain planned. Return 202 only after a successful commit when submission is implemented.
+**IN PROGRESS:** migration V1, JPA persistence, idempotent submission and query APIs exist and are tested offline. Nothing has run against PostgreSQL and no Neon project exists. Return 202 only after a successful commit.
 
-**Exit evidence:** basic JDBC connection manually verified; migrations, invalid/duplicate/concurrent submissions and retrieval after restart still need implementation and executable evidence. Use isolated database/schema and explicit safe cleanup. No Docker, WSL, Linux, local PostgreSQL or substitute database for this setup; SELECT 1 does not complete Phase 1.
+**Exit evidence:** on Neon over verified TLS, with least-privilege roles and an isolated test schema: migrations, invalid/duplicate/concurrent submissions and retrieval after restart. Procedure: `docs/database/provider-verification-checklist.md`. No Docker, WSL, Linux, local PostgreSQL or substitute database.
 
 ### Phase 2 — ResQ Core Engine
 
@@ -524,7 +541,7 @@ Advance by tested exit criteria, not dates. Tests, security, evidence, documenta
 
 ### Phase 6 — Google Cloud Deployment
 
-**PLANNED:** Select the deployment service explicitly; securely deploy Java 25 ResQ with HTTPS, secrets/environment configuration, restricted database access, connection/concurrency budgets, health, logging, monitoring, upgrade/backup/restore and rollback procedures. Review costs and obtain approval before enabling paid services. Supabase Free does not imply all other services are free.
+**PLANNED:** Select the deployment service explicitly; securely deploy Java 25 ResQ with HTTPS, secrets/environment configuration, restricted database access, connection/concurrency budgets, health, logging, monitoring, upgrade/backup/restore and rollback procedures. Review costs and obtain approval before enabling paid services. A free database does not make other services free.
 
 **Exit evidence:** authorized deployment, secure access, operational checks, restart recovery, documented costs and responsibilities. No cloud resources provisioned or deployed yet.
 
@@ -540,7 +557,7 @@ Cross-cutting: keep the product-validation plan in Section 14, original failure 
 
 ## 11. Test plan and failure matrix
 
-Use **Boot-managed JUnit 6 + Mockito** for pure policy tests and **MockMvc** for API contracts. Verify locking, transactions, uniqueness, idempotency, and recovery against real Supabase PostgreSQL using an explicitly isolated test database/schema in a separately authorized live batch. Historical user JDBC/TLS/SELECT 1 evidence does not verify migration or persistence behavior. The original Testcontainers suite is retained as historical test code and not executed in the current Docker-free setup; do not replace PostgreSQL with an in-memory database.
+Use **Boot-managed JUnit 6 + Mockito** for pure policy tests and **MockMvc** for API contracts. Verify locking, transactions, uniqueness, idempotency, and recovery against real Neon PostgreSQL using an explicitly isolated test database/schema in a separately authorized live batch. Historical user JDBC/TLS/SELECT 1 evidence does not verify migration or persistence behavior. The original Testcontainers suite is retained as historical test code and not executed in the current Docker-free setup; do not replace PostgreSQL with an in-memory database.
 
 | Scenario | Expected behavior | Test type |
 |---|---|---|
@@ -564,7 +581,7 @@ Use **Boot-managed JUnit 6 + Mockito** for pure policy tests and **MockMvc** for
 
 ### Additional revised-roadmap test obligations (PLANNED)
 
-- Supabase: TLS/trust and connection-mode checks, isolated migrations, privilege limits, outages and restart persistence.
+- Neon: TLS/trust and direct-connection checks, isolated migrations, privilege limits, suspend/wake behaviour, outages and restart persistence.
 - Razorpay: Test Mode only; raw-body signature validation, invalid signatures, duplicate events, out-of-order events, durable acceptance/crash windows.
 - Email: provider success/temporary/permanent errors, timeouts/uncertain outcomes, deduplicated business operation, ResQ attempt budgets.
 - Dashboard/cloud: protected operator actions, sanitized views, HTTPS/secrets, operational signals, and reviewed costs before paid services.
@@ -651,7 +668,7 @@ The **hypothesis** is that ResQ can make the failure lifecycle especially unders
 - Clear per-attempt timeline: claimed → started → failed → scheduled retry → recovered.
 - Explicit crash/lease recovery visibility.
 - Understandable operational controls rather than opaque retry behavior.
-- Documented native Java 25/Supabase Free setup, transparent limits and reproducible examples. (The original Docker setup is archived, not required.)
+- Documented native Java 25/Neon setup, transparent limits and reproducible examples. (The original Docker setup is archived, not required.)
 
 **Competitive risk:** JobRunr already has a strong dashboard, history and retries. A polished timeline by itself may not be enough. Learn what *specific* frustration existing users have before claiming an advantage.
 
@@ -706,7 +723,7 @@ Kafka demonstrates event-driven architecture; it should not be added just to inc
 
 ## 16. Demo plan — 3–5 minutes
 
-1. After Phase 1 verification, start ResQ with protected settings for Supabase Free PostgreSQL using documented native Java 25 instructions.
+1. After Phase 1 verification, start ResQ with protected settings for Neon PostgreSQL using documented native Java 25 instructions.
 2. Submit a job and show immediate `202 Accepted` with a durable ID.
 3. Poll its status and display `PENDING → PROCESSING → COMPLETED`.
 4. Submit a known transient-failure job; show the failed attempt, backoff, retry and completion.
@@ -734,7 +751,7 @@ If appropriate and actually implemented:
 
 - Problem statement and what ResQ does **not** guarantee.
 - Architecture diagram and why PostgreSQL is the first queue backend.
-- Setup (Java 25/Maven, protected Supabase JDBC settings, TLS/connection-mode prerequisites; legacy Docker reference clearly separated).
+- Setup (Java 25/Maven, protected Neon JDBC settings, TLS/direct-connection prerequisites; legacy Docker reference clearly separated).
 - API requests and response examples.
 - Job lifecycle and error classification.
 - Concurrency, lease/fencing, and idempotency explanation.
@@ -768,11 +785,11 @@ If appropriate and actually implemented:
 - [ ] Stale-worker updates are fenced.
 - [ ] Submission idempotency and conflicting key reuse are tested.
 - [ ] External side-effect duplication limitations are documented.
-- [ ] Integration tests use isolated real Supabase PostgreSQL with verified TLS/connection behavior; historical Testcontainers plans retained separately.
+- [ ] Integration tests use isolated real Neon PostgreSQL with verified TLS/connection behavior; historical Testcontainers plans retained separately.
 - [ ] A repeatable crash/failure-injection demo works.
 - [ ] Metrics, logs and health endpoints are present.
 - [ ] Benchmark results are measured and reproducible.
-- [ ] Native Java 25/Maven + Supabase Free instructions work independently; no Docker/WSL/Linux/local PostgreSQL requirement.
+- [ ] Native Java 25/Maven + Neon instructions work independently; no Docker/WSL/Linux/local PostgreSQL requirement.
 
 ### C. Usable software
 
@@ -808,10 +825,10 @@ If appropriate and actually implemented:
 
 ### Current decisions
 
-- **Use:** Java 25 + Spring Boot 4.1.2 + Maven + Supabase Free PostgreSQL + JPA/Hibernate + Flyway.
+- **Use:** Java 25 + Spring Boot 4.1.2 + Maven + Neon PostgreSQL + JPA/Hibernate + Flyway.
 - **Architectural starting point:** Database-backed modular monolith.
 - **First supported work:** Simulated registered handlers, no arbitrary execution.
-- **Priority:** Supabase durability/idempotency/APIs → reliable core engine → Razorpay Test Mode → email → React dashboard → Google Cloud deployment → Google Cloud Workflows. Tests, security, usability, and feedback span every phase.
+- **Priority:** Neon durability/idempotency/APIs → reliable core engine → Razorpay Test Mode → email → React dashboard → Google Cloud deployment → Google Cloud Workflows. Tests, security, usability, and feedback span every phase.
 - **Delay:** Kafka, Kubernetes, Redis, full SaaS; dashboard only in Phase 5, cloud in Phase 6, Workflows only in Phase 7. No real payments in development.
 - **Claims policy:** No fabricated benchmarks, adoption claims, guarantees or completed features.
 - **Planning style:** Flexible milestone completion; no imposed daily schedule.
@@ -820,16 +837,9 @@ If appropriate and actually implemented:
 
 ## 20. Persistence verification handoff (separate live authorization required)
 
-30 December: offline API/services and selected execution primitives are now implemented. Follow docs/database/provider-verification-checklist.md before any live action. Resolve provider choice and safe isolated scope, verify persistence/API behavior, then separately approve engine integration. The numbered original sequence below is historical planning, not authorization or a claim that code is absent.
+Follow `docs/database/provider-verification-checklist.md` for the live checks, each separately authorized. Offline APIs and execution primitives are implemented; no engine runs yet.
 
-1. Basic Session Pooler JDBC/TLS connectivity is manually verified. Agree isolated schema/test scope, migration/runtime privileges, connection budget, protected inputs and limits before any database writes; current Git publication approval does not authorize migration execution.
-2. In a separately approved batch, configure/verify Flyway migrations and JPA persistence against the isolated hosted database/schema. Do not install/run Docker, WSL, Linux or local PostgreSQL.
-3. Agree jobs/attempts schema and idempotency fingerprint/uniqueness contracts; implement versioned migrations, durable submission/query APIs, and consistent errors.
-4. Prove invalid requests, duplicate-key races, commit-before-202 acceptance, and retrieval after restart with real PostgreSQL evidence. Do not expose a functioning submission route before persistence.
-
-**Existing evidence:** preserve historical Batch 2/migration results of 72 tests; latest Codex database-independent run passed 158 with packaging. User supplied DB_CHECK_OK for SELECT 1 over verified TLS, exit 0, using LibPQFactory/verify-full/Supabase CA; no migrations ran. Agent did not read private inputs or connect. This does not verify JPA/Flyway, durable storage, payments/email/dashboard/cloud/workflows.
-
-**First phase exit criterion:** a submitted job is durably stored in Supabase PostgreSQL and retrievable after ResQ restart. Workers follow in Phase 2. Next batch needs explicit user approval.
+**First phase exit criterion:** a submitted job is durably stored in Neon PostgreSQL and retrievable after ResQ restarts. Workers follow in Phase 2. The next batch needs explicit user approval.
 
 ---
 
@@ -839,8 +849,8 @@ Official sources to consult when implementation starts (versions and APIs should
 
 - [Spring Boot reference and system requirements](https://docs.spring.io/spring-boot/system-requirements.html)
 - [PostgreSQL `SELECT` / `SKIP LOCKED` documentation](https://www.postgresql.org/docs/current/sql-select.html)
-- [Supabase PostgreSQL connections](https://supabase.com/docs/guides/database/connecting-to-postgres)
-- [Supabase billing/plans](https://supabase.com/docs/guides/platform/billing-on-supabase)
+- [Neon secure connections](https://neon.com/docs/connect/connect-securely) and [roles](https://neon.com/docs/manage/roles)
+- [Neon plans](https://neon.com/docs/introduction/plans)
 - [Razorpay webhook validation/testing](https://razorpay.com/docs/webhooks/validate-test)
 - [Google Cloud Workflows overview](https://cloud.google.com/workflows/docs/overview)
 - [Testcontainers for Java — legacy reference](https://java.testcontainers.org/)

@@ -54,6 +54,10 @@ public final class DatabaseConnectionCheck {
                 || uri.getRawPath() == null || !uri.getRawPath().matches("/[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Use port 5432 and a database name; only sslmode=verify-full is allowed as a URL option.");
         }
+        // Neon's pooled hosts run in transaction mode, which is unsafe for migrations and session state.
+        if (uri.getHost().split("\\.", 2)[0].endsWith("-pooler")) {
+            throw new IllegalArgumentException("Use Neon's direct host, not the -pooler host.");
+        }
         return url;
     }
 
@@ -61,18 +65,13 @@ public final class DatabaseConnectionCheck {
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("DB_USERNAME and DB_PASSWORD are required.");
         }
-        Properties properties = new Properties();
+        Properties properties = DatabaseTls.properties();
         properties.setProperty("user", username);
         properties.setProperty("password", password);
-        properties.setProperty("sslmode", "verify-full");
-        // LibPQFactory uses pgJDBC's root.crt trust file; verify-full also checks the peer name.
-        properties.setProperty("sslfactory", "org.postgresql.ssl.LibPQFactory");
-        properties.setProperty("connectTimeout", "10");
         properties.setProperty("loginTimeout", "15");
         properties.setProperty("socketTimeout", "10");
         properties.setProperty("readOnly", "true");
         properties.setProperty("readOnlyMode", "transaction");
-        properties.setProperty("logServerErrorDetail", "false");
         properties.setProperty("ApplicationName", "resq-connectivity-check");
         return properties;
     }

@@ -22,14 +22,14 @@ import static org.mockito.Mockito.*;
 class DatabaseConnectionCheckTests {
 
     @Test
-    void acceptsCredentialFreeSessionPoolerUrl() {
-        String url = "jdbc:postgresql://pooler.example.invalid:5432/postgres";
+    void acceptsCredentialFreeDirectUrl() {
+        String url = "jdbc:postgresql://db.example.invalid:5432/postgres";
         assertEquals(url, DatabaseConnectionCheck.validateUrl(url));
     }
 
     @Test
     void acceptsExplicitVerifyFullWithoutWeakeningPropertyDefaults() {
-        String url = "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full";
+        String url = "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full";
         assertEquals(url, DatabaseConnectionCheck.validateUrl(url));
         assertEquals("verify-full", DatabaseConnectionCheck.connectionProperties(
                 "test-only-user", "test-only-password").getProperty("sslmode"));
@@ -38,32 +38,33 @@ class DatabaseConnectionCheckTests {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {
-            "postgresql://pooler.example.invalid:5432/postgres",
-            "jdbc:postgresql://pooler.example.invalid/postgres",
-            "jdbc:postgresql://pooler.example.invalid:6543/postgres",
-            "jdbc:postgresql://pooler.example.invalid:5432/",
-            "jdbc:postgresql://user:placeholder@pooler.example.invalid:5432/postgres",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=disable",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=require",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=prefer",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-ca",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full&sslmode=disable",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full&sslfactory=placeholder",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full&user=placeholder",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full&password=placeholder",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode%3Dverify-full",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full%26sslmode=disable",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres#fragment",
-            "jdbc:postgresql://pooler.example.invalid:5432/postgres?password=placeholder",
-            "jdbc:postgresql://bad host:5432/postgres"
+            "postgresql://db.example.invalid:5432/postgres",
+            "jdbc:postgresql://db.example.invalid/postgres",
+            "jdbc:postgresql://db.example.invalid:6543/postgres",
+            "jdbc:postgresql://db.example.invalid:5432/",
+            "jdbc:postgresql://user:placeholder@db.example.invalid:5432/postgres",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=disable",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=require",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=prefer",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-ca",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full&sslmode=disable",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full&sslfactory=placeholder",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full&user=placeholder",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full&password=placeholder",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode%3Dverify-full",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full%26sslmode=disable",
+            "jdbc:postgresql://db.example.invalid:5432/postgres#fragment",
+            "jdbc:postgresql://db.example.invalid:5432/postgres?password=placeholder",
+            "jdbc:postgresql://bad host:5432/postgres",
+            "jdbc:postgresql://ep-test-pooler.example.invalid:5432/postgres?sslmode=verify-full"
     })
     void rejectsUnsafeOrUnsupportedUrlsWithoutEchoingInput(String url) {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> DatabaseConnectionCheck.validateUrl(url));
         assertFalse(failure.getMessage().contains("placeholder"));
-        assertFalse(failure.getMessage().contains("pooler.example.invalid"));
+        assertFalse(failure.getMessage().contains("db.example.invalid"));
         // Malformed URI details are retained internally, never included in public output.
-        assertFalse(DatabaseConnectionFailure.from(failure).getMessage().contains("pooler.example.invalid"));
+        assertFalse(DatabaseConnectionFailure.from(failure).getMessage().contains("db.example.invalid"));
     }
 
     @ParameterizedTest
@@ -82,8 +83,8 @@ class DatabaseConnectionCheckTests {
         assertEquals("test-only-user", properties.getProperty("user"));
         assertEquals("test-only-password", properties.getProperty("password"));
         assertEquals("verify-full", properties.getProperty("sslmode"));
-        assertEquals("org.postgresql.ssl.LibPQFactory", properties.getProperty("sslfactory"));
-        assertNull(properties.getProperty("sslrootcert")); // Use the driver's standard path, not JVM trust.
+        assertEquals("org.postgresql.ssl.DefaultJavaSSLFactory", properties.getProperty("sslfactory"));
+        assertNull(properties.getProperty("sslrootcert")); // Java's trusted roots, no certificate file.
         assertNull(properties.getProperty("sslhostnameverifier")); // Preserve the driver's hostname verifier.
         assertEquals("true", properties.getProperty("readOnly"));
         assertEquals("transaction", properties.getProperty("readOnlyMode"));
@@ -94,7 +95,7 @@ class DatabaseConnectionCheckTests {
     }
 
     @Test
-    void normalApplicationAndDiagnosticUseSameVerifiedPemTrustConfiguration() {
+    void normalApplicationAndDiagnosticUseSameVerifiedTrustConfiguration() {
         var yaml = new YamlPropertiesFactoryBean();
         yaml.setResources(new ClassPathResource("application.yml"));
         var config = yaml.getObject();
@@ -103,16 +104,16 @@ class DatabaseConnectionCheckTests {
         String prefix = "spring.datasource.hikari.data-source-properties.";
         assertEquals("verify-full", config.getProperty(prefix + "sslmode"));
         assertEquals(diagnostic.getProperty("sslfactory"), config.getProperty(prefix + "sslfactory"));
-        assertEquals("org.postgresql.ssl.LibPQFactory", config.getProperty(prefix + "sslfactory"));
+        assertEquals("org.postgresql.ssl.DefaultJavaSSLFactory", config.getProperty(prefix + "sslfactory"));
         assertNull(config.getProperty(prefix + "sslrootcert"));
         assertNull(config.getProperty(prefix + "sslhostnameverifier"));
-        // Reading public YAML/creating Properties does not instantiate any SSL factory or read CA files.
+        // Reading public YAML/creating Properties does not instantiate any SSL factory.
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void readsExactEnvironmentKeysOpensJdbcAndClosesConnection() throws Exception {
-        String url = "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full";
+        String url = "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full";
         Function<String, String> environment = mock(Function.class);
         when(environment.apply("DB_URL")).thenReturn(url);
         when(environment.apply("DB_USERNAME")).thenReturn("test-only-user");
@@ -132,7 +133,7 @@ class DatabaseConnectionCheckTests {
                     "test-only-user".equals(properties.getProperty("user"))
                     && "test-only-password".equals(properties.getProperty("password"))
                     && "verify-full".equals(properties.getProperty("sslmode"))
-                    && "org.postgresql.ssl.LibPQFactory".equals(properties.getProperty("sslfactory")))));
+                    && "org.postgresql.ssl.DefaultJavaSSLFactory".equals(properties.getProperty("sslfactory")))));
             jdbc.verifyNoMoreInteractions();
         }
         verify(environment).apply("DB_URL");
@@ -151,7 +152,7 @@ class DatabaseConnectionCheckTests {
     void invalidConfigurationIsRejectedBeforeAnyJdbcCall() {
         try (var jdbc = mockStatic(DriverManager.class)) {
             var failure = assertThrows(IllegalArgumentException.class, () -> DatabaseConnectionCheck.check(
-                    Map.of("DB_URL", "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=require",
+                    Map.of("DB_URL", "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=require",
                             "DB_USERNAME", "test-only-user", "DB_PASSWORD", "test-only-password")::get));
             assertEquals(DatabaseConnectionFailure.Category.INVALID_JDBC_CONFIGURATION,
                     DatabaseConnectionFailure.from(failure).category());
@@ -166,7 +167,7 @@ class DatabaseConnectionCheckTests {
         try (var jdbc = mockStatic(DriverManager.class)) {
             jdbc.when(() -> DriverManager.getConnection(anyString(), any(Properties.class))).thenThrow(original);
             var thrown = assertThrows(SQLException.class, () -> DatabaseConnectionCheck.check(
-                    Map.of("DB_URL", "jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full",
+                    Map.of("DB_URL", "jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full",
                             "DB_USERNAME", "test-only-user", "DB_PASSWORD", "test-only-password")::get));
             assertSame(original, thrown);
             assertEquals(DatabaseConnectionFailure.Category.TLS_VERIFICATION_FAILURE,
@@ -176,7 +177,7 @@ class DatabaseConnectionCheckTests {
 
     @Test
     void runtimeDriverIsDiscoverableWithoutOpeningConnection() throws Exception {
-        var driver = DriverManager.getDriver("jdbc:postgresql://pooler.example.invalid:5432/postgres?sslmode=verify-full");
+        var driver = DriverManager.getDriver("jdbc:postgresql://db.example.invalid:5432/postgres?sslmode=verify-full");
         assertEquals("org.postgresql.Driver", driver.getClass().getName());
     }
 

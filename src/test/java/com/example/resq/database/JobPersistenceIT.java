@@ -6,10 +6,18 @@ import java.sql.SQLException;
 import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import com.example.resq.attempts.JobAttemptRepository;
+import com.example.resq.execution.ReportPayload;
 import com.example.resq.job.JobRepository;
+import com.example.resq.job.JobRequest;
 import com.example.resq.job.JobStatus;
+import com.example.resq.job.JobSubmissionService;
+import com.example.resq.job.JobType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
@@ -62,6 +70,8 @@ class JobPersistenceIT {
         registry.add("spring.datasource.url", () -> url);
         registry.add("spring.datasource.username", () -> user);
         registry.add("spring.datasource.password", () -> password);
+        // One connection per caller, so all eight duplicate submissions race inside PostgreSQL.
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> 8);
         registry.add("spring.flyway.url", () -> url);
         registry.add("spring.flyway.user", () -> migrator);
         registry.add("spring.flyway.password", () -> migratorPassword);
@@ -79,6 +89,9 @@ class JobPersistenceIT {
 
     @Autowired
     private TransactionTemplate transactions;
+
+    @Autowired
+    private JobSubmissionService submissions;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -173,6 +186,65 @@ class JobPersistenceIT {
         assertEquals(1, attempts.findByJobIdOrderByAttemptNumber(id).size());
     }
 
+    @Test
+    void parallelDuplicateSubmissionsCreateOneJob() throws Exception {
+        String key = "parallel-" + UUID.randomUUID();
+        var request = new JobRequest(JobType.GENERATE_REPORT,
+                new ReportPayload("sales", "CSV", ReportPayload.SimulationMode.NONE));
+        var start = new CountDownLatch(1);
+        try (var callers = Executors.newFixedThreadPool(8)) {
+            var results = IntStream.range(0, 8).mapToObj(ignored -> callers.submit(() -> {
+                start.await();
+                return submissions.submit(request, key).id();
+            })).toList();
+            start.countDown();
+            var ids = new HashSet<UUID>();
+            for (var result : results) {
+                ids.add(result.get(60, TimeUnit.SECONDS));
+            }
+            ownedJobs.addAll(ids);
+            assertEquals(1, ids.size(), "Every caller must receive the same job");
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT count(*) FROM resq_it.jobs WHERE idempotency_key = ?", Integer.class, key));
+        } finally {
+            jobs.findByIdempotencyKey(key).ifPresent(job -> ownedJobs.add(job.getId()));
+        }
+    }
+
+    @Test
+    void appRoleHasNoElevatedAttributesOrMemberships() {
+        assertEquals(Boolean.FALSE, jdbc.queryForObject("""
+                SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls OR rolreplication
+                FROM pg_roles WHERE rolname = current_user""", Boolean.class));
+        assertEquals(0, jdbc.queryForObject("""
+                SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member
+                WHERE r.rolname = current_user""", Integer.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ALTER TABLE resq_it.jobs ADD COLUMN probe text",
+            "ALTER TABLE resq_it.jobs DROP CONSTRAINT jobs_status_check",
+            "CREATE INDEX probe_idx ON resq_it.jobs (job_type)",
+            "TRUNCATE resq_it.job_attempts",
+            "DROP TABLE resq_it.job_attempts",
+            "CREATE TABLE resq_it.probe (id integer)",
+            "CREATE SCHEMA resq_probe"
+    })
+    void appRoleCannotChangeTheSchema(String sql) {
+        // PostgreSQL rolls DDL back, so nothing changes even if a privilege is wrongly granted.
+        assertSqlState("42501", () -> transactions.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            jdbc.execute(sql);
+        }));
+    }
+
+    @Test
+    void testRoleHasNoAccessToTheApplicationSchema() {
+        assertEquals(Boolean.FALSE, jdbc.queryForObject(
+                "SELECT has_schema_privilege(current_user, 'resq', 'USAGE, CREATE')", Boolean.class));
+    }
+
     private int insert(UUID id, String key) {
         ownedJobs.add(id);
         String isolatedKey = key == null ? null : keyPrefix + key;
@@ -200,7 +272,10 @@ class JobPersistenceIT {
     }
 
     private static Connection open(String url, String user, String password) throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        var properties = DatabaseTls.properties();
+        properties.setProperty("user", user);
+        properties.setProperty("password", password);
+        return DriverManager.getConnection(url, properties);
     }
 
     private static void requireRole(String url, String user, String password, String role) {
